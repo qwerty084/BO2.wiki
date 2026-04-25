@@ -58,6 +58,20 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 | Secondary headshots | `0x0234C0FC` | `int32` | Confirmed | User confirmed counter behavior. |
 | Round candidate | `0x0233FA10` | `int32` | Confirmed | User confirmed round tracking. |
 
+## Additional current-Steam research candidates
+
+| Stat | Address | Type | Status | Notes |
+| --- | ---: | --- | --- | --- |
+| Legacy health candidate | `0x02346C48` | `int32` | Needs validation | Matches older BO2 Zombies `+0x1A8` health layout but has not been revalidated on the current Steam build. |
+| ADS amount | `0x02346C84` | `float32` | Needs validation | Research-backed field in the same local-player cluster as the confirmed movement and health reads. |
+| Height integer | `0x02346CA4` | `int32` | Needs validation | Research-backed field adjacent to the confirmed view-angle addresses. |
+| Height float | `0x02346CA8` | `float32` | Needs validation | Companion field to `Height integer` in the same current-Steam player cluster. |
+| Ammo slot 0 | `0x02346EC8` | `int32` | Needs validation | Same current ammo cluster as confirmed `Ammo slot 1` and `Lethal ammo`. |
+| Ammo slot 2 | `0x02346ED4` | `int32` | Needs validation | Research-backed adjacent ammo field in the current local-player inventory block. |
+| Tactical ammo | `0x02346ED8` | `int32` | Needs validation | Research-backed adjacent equipment/ammo field in the same inventory block. |
+| Ammo slot 3 | `0x02346EDC` | `int32` | Needs validation | Research-backed adjacent ammo/equipment field; exact semantics still need live confirmation. |
+| Ammo slot 4 | `0x02346EE0` | `int32` | Needs validation | Research-backed adjacent ammo/equipment field; exact semantics still need live confirmation. |
+
 ## Address candidates
 
 | Stat | Address | Type | Status | Notes |
@@ -75,6 +89,7 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 - Nearby stat fields were selected from the same score/stat block and from known BO2 Zombies stat layout patterns.
 - The user later confirmed the derived player-state, velocity, gravity, speed, jump-height, health, ammo, round, and counter candidate fields listed above during live testing.
 - `View angle Y` remains uncertain because current testing only showed `0`; keep it listed as needing more semantic validation.
+- The additional current-Steam research candidates were kept separate from the confirmed rows because they are structurally well-supported by the current player/inventory cluster and older BO2 Zombies layouts, but they still need live validation on the current Steam build.
 - Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
 
 ## Safety rules
