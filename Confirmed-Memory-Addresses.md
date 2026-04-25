@@ -22,6 +22,50 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 | Revives | `0x0234C088` | `int32` | Nearby score-block field; confirmed as plausible in live memory. |
 | Headshots | `0x0234C08C` | `int32` | Nearby score-block field; confirmed as plausible in live memory. |
 
+## Derived player state
+
+| Stat | Address | Type | Status | Notes |
+| --- | ---: | --- | --- | --- |
+| Local player base | `0x02346AA0` | `address` | Confirmed | Structural base address used by derived player-state reads. |
+| Position X candidate | `0x02346AC8` | `float32` | Confirmed | User confirmed live movement tracking. |
+| Position Y candidate | `0x02346ACC` | `float32` | Confirmed | User confirmed live movement tracking. |
+| Position Z candidate | `0x02346AD0` | `float32` | Confirmed | User confirmed live movement tracking. |
+
+## Player candidates
+
+| Stat | Address | Type | Status | Notes |
+| --- | ---: | --- | --- | --- |
+| Velocity X | `0x02346AD4` | `float32` | Confirmed | User confirmed live movement correlation. |
+| Velocity Y | `0x02346AD8` | `float32` | Confirmed | User confirmed live movement correlation. |
+| Velocity Z | `0x02346ADC` | `float32` | Confirmed | User confirmed live movement correlation. |
+| Gravity field | `0x02346B2C` | `int32` | Confirmed | User confirmed it changes plausibly in play. |
+| Speed field | `0x02346B34` | `int32` | Confirmed | User confirmed it changes plausibly in play. |
+| Last jump height | `0x02346B64` | `float32` | Confirmed | User confirmed it reacts to jumping. |
+| Player info health | `0x02346CD8` | `int32` | Confirmed | User confirmed live health correlation. |
+| GEntity player health | `0x021C5868` | `int32` | Confirmed | User confirmed live health correlation. |
+| View angle X | `0x02346C9C` | `float32` | Confirmed | User confirmed this field behaves plausibly. |
+| View angle Y | `0x02346CA0` | `float32` | Needs validation | Current testing showed `0`; address exists but semantics still unclear. |
+| Ammo slot 1 | `0x02346ECC` | `int32` | Confirmed | User confirmed live ammo correlation. |
+| Lethal ammo | `0x02346ED0` | `int32` | Confirmed | User confirmed live lethal count correlation. |
+
+## Counter candidates
+
+| Stat | Address | Type | Status | Notes |
+| --- | ---: | --- | --- | --- |
+| Alternate kills | `0x0234C06C` | `int32` | Confirmed | User confirmed counter behavior. |
+| Alternate headshots | `0x0234C098` | `int32` | Confirmed | User confirmed counter behavior. |
+| Secondary kills | `0x0234C0C0` | `int32` | Confirmed | User confirmed counter behavior. |
+| Secondary headshots | `0x0234C0FC` | `int32` | Confirmed | User confirmed counter behavior. |
+| Round candidate | `0x0233FA10` | `int32` | Confirmed | User confirmed round tracking. |
+
+## Address candidates
+
+| Stat | Address | Type | Status | Notes |
+| --- | ---: | --- | --- | --- |
+| GEntity array | `0x021C56C0` | `address` | Confirmed | Structural address, not player-facing stat. |
+| Zombie0 GEntity | `0x021C9B28` | `address` | Confirmed | Structural address, not player-facing stat. |
+| GEntity size | `0x0000031C` | `stride` | Confirmed | Entity stride/size value, not absolute process address. |
+
 ## Validation notes
 
 - The points address was found with x86 `cdb.exe` by scanning writable memory for the visible points value.
@@ -29,6 +73,9 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 - The selected points address was validated by inspecting the surrounding score/stat block.
 - The user confirmed the points display continued working after restarting the game.
 - Nearby stat fields were selected from the same score/stat block and from known BO2 Zombies stat layout patterns.
+- The user later confirmed the derived player-state, velocity, gravity, speed, jump-height, health, ammo, round, and counter candidate fields listed above during live testing.
+- `View angle Y` remains uncertain because current testing only showed `0`; keep it listed as needing more semantic validation.
+- Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
 
 ## Safety rules
 
