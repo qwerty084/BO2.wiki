@@ -68,11 +68,10 @@ Hack/lock box events:
 | `locked` | Lock animation/state transition completed |
 | `unlocked` | Unlock animation/state transition completed |
 
-Internal box control events, useful for debugging but noisier:
+Internal box control events, useful for debugging but noisier. `trigger` was validated as too noisy for production and is intentionally excluded:
 
 | Notify | Notes |
 | --- | --- |
-| `trigger` | Generic input/control signal |
 | `box_spin_done` | Internal end-of-spin control signal |
 | `zbarrier_state_change` | Generic state transition notify |
 | `kill_chest_think` | Stops chest think thread |
@@ -141,7 +140,6 @@ Mystery box:
 - `box_locked`
 - `locked`
 - `unlocked`
-- `trigger`
 - `box_spin_done`
 - `zbarrier_state_change`
 - `kill_chest_think`
