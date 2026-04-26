@@ -103,13 +103,16 @@ These are useful for the upcoming FOV/FPS/movement configurator work. They were 
 
 ## Map identity
 
-Town validation in active Zombies, paused in round, PID `27768`:
+Green Run validation in active Zombies, paused in round, PID `27768`:
 
-| Field | Source | Observed value | Notes |
-| --- | --- | --- | --- |
-| Base map | `mapname` / `ui_mapname` | `zm_transit` | Read from string dvars above. |
-| Start location | `ui_zm_mapstartlocation` | `town` | Distinguishes the Green Run submap. |
-| Derived internal token | `zm_transit` + `_gump_` + `town` | `zm_transit_gump_town` | Matches the user-confirmed internal map name and loaded-memory string hits. |
+| Location | Field | Source | Observed value | Notes |
+| --- | --- | --- | --- | --- |
+| Town | Base map | `mapname` / `ui_mapname` | `zm_transit` | Read from string dvars above. |
+| Town | Start location | `ui_zm_mapstartlocation` | `town` | Distinguishes the Green Run submap. |
+| Town | Derived internal token | `zm_transit` + `_gump_` + `town` | `zm_transit_gump_town` | Matches the user-confirmed internal map name and loaded-memory string hits. |
+| Farm | Base map | `mapname` / `ui_mapname` | `zm_transit` | Rechecked in the same process after loading Farm. |
+| Farm | Start location | `ui_zm_mapstartlocation` | `farm` | Same dvar struct `0x02A0A308`; current value pointer observed at `0x02C182F4`. |
+| Farm | Derived internal token | `zm_transit` + `_gump_` + `farm` | `zm_transit_gump_farm` | Derived from the same rule; exact scan over `0x01000000-0x04000000` did not find the full token directly. |
 
 Loaded-memory occurrences of `zm_transit_gump_town` were observed at `0x0129C9F0`, `0x012BD218`, `0x012C4D98`, `0x017DAD60`, and `0x02C86904`. Prefer the dvars for app code; treat direct full-token string hits as validation evidence and fallback research only.
 

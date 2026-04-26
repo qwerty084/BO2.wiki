@@ -41,6 +41,8 @@ Live Town validation after BO2 restart, PID `27768`, found the map identity spli
 
 The full internal Town name supplied by the user, `zm_transit_gump_town`, was also present in loaded map memory at `0x0129C9F0`, `0x012BD218`, `0x012C4D98`, `0x017DAD60`, and `0x02C86904`. These looked like loaded asset/string-pool occurrences rather than the best primary app source.
 
+Farm recheck in the same BO2 process, PID `27768`, confirmed the same dvar struct for `ui_zm_mapstartlocation` changed to current/latched value `farm` with current value pointer `0x02C182F4`. `mapname` and `ui_mapname` stayed at `zm_transit`. An exact read-only scan for `zm_transit_gump_farm` over `0x01000000-0x04000000` returned no direct hits, so full-token memory strings should remain validation evidence only, not the primary source.
+
 Recommended app design:
 
 | Step | Source | Result |
