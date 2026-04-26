@@ -108,6 +108,57 @@ Live dvar structs were found by scanning for dvar records whose name pointer mat
 
 Future design should expose user-facing presets and validation, not raw memory edits. If the fix is implemented through dvars, use a safe command/config path and clearly constrain values.
 
+## Script Dvar Lookup
+
+BO2 includes script-facing dvar lookup names in `t6zm.exe`: `getdvar`, `getdvarint`, `getdvarfloat`, `getdvarvector`, `getdvarcolorred`, and related set/reset variants. The binary also contains the shared error text `getdvar* expecting string or hash, given %s`, which supports the public GSC model where script calls pass the dvar name as argument 0.
+
+Current status:
+
+| Topic | Status | Notes |
+| --- | --- | --- |
+| GSC API existence | Confirmed by local strings and public BO2 script evidence | Examples use `getDvar("name")`, `getDvarFloat("name")`, and `getdvarint("name")`. |
+| BO2 GSC wrapper cluster | Observed in Ghidra | Interpreter cases `0x68-0x6f` call dvar wrappers at `0x008F39E0-0x008F3E90`. |
+| Native dvar-by-name lookup | Candidate confirmed by static and live evidence | `FUN_006DC400` wraps the lower-level hash lookup and returns a dvar pointer for non-empty names. Calling convention still needs validation before direct native use. |
+| Current app-facing read path | Confirmed separately | The map-name checks read the dvar struct directly with read-only `ReadProcessMemory`; they did not call GSC. |
+| Recommended implementation direction | Native dvar lookup or validated dvar slots | Calling the GSC builtin directly from native code would require valid script VM argument/return state, so it is not the first choice for the app. |
+
+Ghidra wrapper mapping:
+
+| VM case | Function | Inferred script builtin | Native path |
+| ---: | ---: | --- | --- |
+| `0x68` | `0x008F39E0` | `getdvar` | Resolves by name through `FUN_006DC400`, reads string through `FUN_004188D0`. |
+| `0x69` | `0x008F3A70` | `getdvarint` | Reads dvar string through `FUN_006622C0`, then converts to int. |
+| `0x6A` | `0x008F3B00` | `getdvarfloat` | Reads dvar string through `FUN_006622C0`, then converts to float. |
+| `0x6B` | `0x008F3BA0` | `getdvarvector` | Resolves dvar, checks type with `FUN_0065EBC0`, reads `+0x18/+0x1C/+0x20` via `FUN_0054BF10`. |
+| `0x6C-0x6F` | `0x008F3CB0`, `0x008F3D50`, `0x008F3DF0`, `0x008F3E90` | `getdvarcolor*` | Reads packed color bytes from current value at `+0x18` and scales to float. |
+
+Observed direct dvar layout used by the read-only probes:
+
+| Offset | Meaning observed |
+| ---: | --- |
+| `+0x00` | Dvar name pointer |
+| `+0x08` | Lowercase name hash used by the dvar lookup table |
+| `+0x0C` | Flags |
+| `+0x10` | Type (`2` float, `4` vector, `6` int, `8` string, `9` color observed/inferred) |
+| `+0x18` | Current value; string dvars store the current string pointer here |
+| `+0x28` | Latched value; string dvars store the latched string pointer here |
+| `+0x38` | Reset/default value; string dvars store the reset/default string pointer here |
+| `+0x58` | Next pointer in the dvar hash bucket chain |
+
+Read-only live validation of the hash bucket table:
+
+| Dvar | Struct | Hash | Bucket | Bucket head | Chain result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `mapname` | `0x02A32AA8` | `0xB4B895C4` | `452` | `0x02A32AA8` | Head is `mapname`; next `0x02A324A8`. |
+| `ui_mapname` | `0x02A0A1E8` | `0x32F384A1` | `161` | `0x02A34968` | Chain contains `net_socksPassword -> dwFileFetchTryMaxAttempts -> cg_fuelHudVersion -> con_gameMsgWindow3LineCount -> ui_mapname`. |
+| `ui_zm_mapstartlocation` | `0x02A0A308` | `0xC955B4CD` | `205` | `0x02A0A308` | Head is `ui_zm_mapstartlocation`; current value `farm` during Farm check. |
+| `g_speed` | `0x029F6E08` | `0xE2684A3C` | `572` | `0x02A20C88` | Chain contains `snd_boat_pitch_low_max -> perk_weapSwitchMultiplier -> g_speed`. |
+| `cg_fov` | `0x02A18A08` | `0xF64B6F99` | `921` | `0x02A18A08` | Head is `cg_fov`; current value `65`. |
+
+The low-level bucket array is `0x029F4548`, indexed as `hash & 0x3ff`. This gives a fully read-only generic lookup path by walking bucket chains and comparing dvar names, even if production never calls the native lookup function directly.
+
+Future research target: validate the `FUN_006DC400` calling convention and value-reader helpers in x32dbg/Ghidra before any injected monitor code calls them. External tooling can avoid that risk by traversing the bucket table read-only and comparing names.
+
 ## Chat And Console
 
 Static Ghidra findings:

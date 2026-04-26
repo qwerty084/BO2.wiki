@@ -101,6 +101,31 @@ These are useful for the upcoming FOV/FPS/movement configurator work. They were 
 | `ui_mapname` | name-pointer lookup | `0x02A0A1E8` | string | `zm_transit` | Observed on Town | UI-facing base map token; shared current value pointer observed at `0x02BFD8C4`. |
 | `ui_zm_mapstartlocation` | name-pointer lookup | `0x02A0A308` | string | `town` | Observed on Town | Green Run submap/start-location token; current value pointer observed at `0x02BFF664`. |
 
+## Runtime dvar lookup support
+
+These addresses describe the current Steam dvar hash table and helpers observed in Ghidra and validated with read-only live memory reads.
+
+| Item | Address / offset | Status | Notes |
+| --- | ---: | --- | --- |
+| Dvar bucket head array | `0x029F4548` | Observed live | 1024 bucket heads; bucket index is `dvarHash & 0x3ff`. |
+| Dvar name hash | struct `+0x08` | Observed live | Compared by the native lookup against the requested dvar hash. |
+| Dvar next pointer | struct `+0x58` | Observed live | Singly linked bucket-chain pointer. |
+| Native dvar-by-name candidate | `0x006DC400` | Static candidate | Returns `0` for null/empty names; wraps the lower-level hash lookup. Confirm calling convention before direct native use. |
+| Lower-level hash lookup | `0x008C6D30` | Static candidate | Looks up `0x029F4548 + (hash & 0x3ff) * 4`, then walks `+0x58` until struct `+0x08` matches. |
+| Dvar type helper | `0x0065EBC0` | Static candidate | Returns struct `+0x10`, or `0xD` for null. |
+| Dvar string helper | `0x004188D0` | Static candidate | Reads current string value through the dvar value union, returns empty string for null dvar. |
+| Dvar vector helper | `0x0054BF10` | Static candidate | Reads three current float/vector values from `+0x18`, `+0x1C`, and `+0x20`. |
+
+Read-only bucket-chain validation:
+
+| Dvar | Struct | Hash | Bucket | Bucket head | Chain evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `mapname` | `0x02A32AA8` | `0xB4B895C4` | `452` | `0x02A32AA8` | Head is `mapname`. |
+| `ui_mapname` | `0x02A0A1E8` | `0x32F384A1` | `161` | `0x02A34968` | Chain reaches `ui_mapname` after four earlier dvars. |
+| `ui_zm_mapstartlocation` | `0x02A0A308` | `0xC955B4CD` | `205` | `0x02A0A308` | Head is `ui_zm_mapstartlocation`. |
+| `g_speed` | `0x029F6E08` | `0xE2684A3C` | `572` | `0x02A20C88` | Chain reaches `g_speed` after two earlier dvars. |
+| `cg_fov` | `0x02A18A08` | `0xF64B6F99` | `921` | `0x02A18A08` | Head is `cg_fov`. |
+
 ## Map identity
 
 Green Run validation in active Zombies, paused in round, PID `27768`:
@@ -129,3 +154,4 @@ Loaded-memory occurrences of `zm_transit_gump_town` were observed at `0x0129C9F0
 - Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
 - Dvar heap struct addresses remained stable across one full process restart during 2026-04-26 validation, but production code should still prefer static pointer slots or name-based lookup over hard-coding heap addresses.
 - Map identity on Town should be read as `mapname`/`ui_mapname` plus `ui_zm_mapstartlocation`; validate the same dvars on other maps before expanding the friendly-name lookup table.
+- The dvar hash bucket table gives a generic read-only name lookup path: walk all buckets or use known hashes, compare names through struct `+0x00`, then read values according to struct `+0x10`.

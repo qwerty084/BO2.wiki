@@ -94,6 +94,30 @@ Avoid:
 - Use read-only process-memory probes for value validation.
 - Use x32dbg GUI only when a small live code window or breakpoint is genuinely needed.
 
+### Dvar Resolver Research Note
+
+BO2 contains script-facing dvar builtin strings such as `getdvar`, `getdvarint`, `getdvarfloat`, `getdvarvector`, and the diagnostic string `getdvar* expecting string or hash, given %s`.
+
+Focused Ghidra research on 2026-04-26 found the script wrapper cluster in the VM interpreter:
+
+| VM case | Function | Inferred builtin |
+| ---: | ---: | --- |
+| `0x68` | `0x008F39E0` | `getdvar` |
+| `0x69` | `0x008F3A70` | `getdvarint` |
+| `0x6A` | `0x008F3B00` | `getdvarfloat` |
+| `0x6B` | `0x008F3BA0` | `getdvarvector` |
+| `0x6C-0x6F` | `0x008F3CB0`, `0x008F3D50`, `0x008F3DF0`, `0x008F3E90` | `getdvarcolor*` |
+
+The native dvar-by-name candidate is `0x006DC400`. It returns null for null/empty names and otherwise calls the lower-level hash lookup path. The lower-level lookup at `0x008C6D30` uses bucket heads at `0x029F4548`, bucket index `hash & 0x3ff`, name hash at dvar struct `+0x08`, and next pointer at `+0x58`.
+
+Research guidance:
+
+- Treat these as evidence that the GSC API exists, not as a confirmed native callable path.
+- Prefer the native dvar lookup or read-only bucket traversal underneath those wrappers before production code depends on generic dvar-by-name reads.
+- Validate any native lookup candidate against already-known dvars from `Confirmed-Memory-Addresses`, including `cg_fov`, `g_speed`, `mapname`, and `ui_zm_mapstartlocation`.
+- Keep Ghidra passes narrow. Broad xref/decompile scripts over all strings can time out; start from exact string VAs and table references, then decompile only the small number of candidate registration/handler functions.
+- Do not document or implement a generic script-VM call path just to read dvars. The app should use read-only native lookup or validated dvar slots unless a future feature genuinely needs script VM semantics.
+
 ## Debugging Box Weapon Tracking
 
 The useful debug sequence is:
