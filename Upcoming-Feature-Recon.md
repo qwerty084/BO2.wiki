@@ -176,6 +176,8 @@ Future research target: validate the `FUN_006DC400` calling convention and value
 
 ## Chat And Console
 
+Detailed page: [BO2 Chat and Console Write Research](BO2-Chat-and-Console-Write-Research).
+
 Static Ghidra findings:
 
 | Area | Function/address | Finding |
@@ -185,8 +187,10 @@ Static Ghidra findings:
 | Chat dispatch candidate | `FUN_006472A0` | Called from the `say`/`say_team` branches with a team/public mode argument. |
 | UI chat commands | `FUN_00409EA0` | Registers `chatmodepublic` at handler `0x007E80C0` and `chatmodeteam` at handler `0x007E80E0`. |
 | Console commands | `FUN_00409EA0` | Also registers `clear` and `con_echo`. |
+| Chat UI submit path | `FUN_007EA760` | Formats `say "%s"\n` or `say_team "%s"\n`, then calls `FUN_00574360(localClientNum, commandText)`. |
+| Reliable command writer candidate | `FUN_00574360` | Appends command text into the active `clientConnections` reliable command queue; live prologue and queue globals validated read-only. |
 
-This identifies where chat/console behavior enters the game, but it is not yet a production design. The future app should first decide whether it can use an existing safe command buffer or user-facing config/console route. Do not document or implement generic memory-writing or thread-injection steps as the chat solution.
+Current recommendation: the first future implementation target should be the normal engine reliable-command path, not GSC and not raw queue memory edits. Use `FUN_00574360` only after prologue/global compatibility checks, active-game checks, message length limits, quote/newline sanitization, and rate limiting. If visible chat UI control is needed later, research `chatmodepublic` / `chatmodeteam` separately.
 
 ## Active Match Validation Snapshot
 
