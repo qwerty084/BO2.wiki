@@ -127,10 +127,25 @@ Ghidra wrapper mapping:
 | VM case | Function | Inferred script builtin | Native path |
 | ---: | ---: | --- | --- |
 | `0x68` | `0x008F39E0` | `getdvar` | Resolves by name through `FUN_006DC400`, reads string through `FUN_004188D0`. |
-| `0x69` | `0x008F3A70` | `getdvarint` | Reads dvar string through `FUN_006622C0`, then converts to int. |
-| `0x6A` | `0x008F3B00` | `getdvarfloat` | Reads dvar string through `FUN_006622C0`, then converts to float. |
+| `0x69` | `0x008F3A70` | `getdvarint` | Reads dvar string through `FUN_006622C0`, then converts to int with `FUN_00A6CC1A`. |
+| `0x6A` | `0x008F3B00` | `getdvarfloat` | Reads dvar string through `FUN_006622C0`, then converts to float with `_atof`. |
 | `0x6B` | `0x008F3BA0` | `getdvarvector` | Resolves dvar, checks type with `FUN_0065EBC0`, reads `+0x18/+0x1C/+0x20` via `FUN_0054BF10`. |
-| `0x6C-0x6F` | `0x008F3CB0`, `0x008F3D50`, `0x008F3DF0`, `0x008F3E90` | `getdvarcolor*` | Reads packed color bytes from current value at `+0x18` and scales to float. |
+| `0x6C-0x6F` | `0x008F3CB0`, `0x008F3D50`, `0x008F3DF0`, `0x008F3E90` | `getdvarcolor*` | Reads packed color bytes from current value at `+0x18` and scales to float. Byte order appears to be red, green, blue, alpha. |
+
+Native helper details:
+
+| Function | Inferred role | Evidence |
+| ---: | --- | --- |
+| `0x006DC400` | Dvar lookup by non-empty name | Called by the GSC dvar wrappers and many UI/menu dvar paths; returns `0` for null/empty names. |
+| `0x008C6DA0` | Lowercase/hash name, then lookup | Walks the input chars through `_tolower`, then calls `0x008C6D30`. |
+| `0x008C6D30` | Dvar lookup by hash | Uses `0x029F4548 + (hash & 0x3ff) * 4`; walks dvar `+0x58` until dvar `+0x08` hash matches. |
+| `0x006622C0` | Dvar get string by name | Calls `0x006DC400`, then `0x004188D0`. |
+| `0x004188D0` | Dvar current value to string | Returns empty string for null dvar; otherwise converts the current value union to a string. |
+| `0x0065EBC0` | Dvar type helper | Returns dvar `+0x10`, or `0xD` for null. |
+| `0x0054BF10` | Dvar vector reader | Reads current vector floats from `+0x18`, `+0x1C`, and `+0x20`. |
+| `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Dvar color component readers | Read byte lanes `0`, `8`, `16`, and `24` from current packed color at `+0x18`, scaled by the global `1/255` float. |
+
+The large public script function name table contains the dvar names at `0x00D63B5C-0x00D63B78`: `getdvar`, `getdvarcoloralpha`, `getdvarcolorblue`, `getdvarcolorgreen`, `getdvarcolorred`, `getdvarfloat`, `getdvarint`, and `getdvarvector`. Its table index for `getdvar` is `0x227`; this is not the same as the VM interpreter case `0x68`, so treat the name table as compiler/name metadata rather than the runtime wrapper dispatch table.
 
 Observed direct dvar layout used by the read-only probes:
 

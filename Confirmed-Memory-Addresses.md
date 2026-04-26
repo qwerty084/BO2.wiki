@@ -111,10 +111,13 @@ These addresses describe the current Steam dvar hash table and helpers observed 
 | Dvar name hash | struct `+0x08` | Observed live | Compared by the native lookup against the requested dvar hash. |
 | Dvar next pointer | struct `+0x58` | Observed live | Singly linked bucket-chain pointer. |
 | Native dvar-by-name candidate | `0x006DC400` | Static candidate | Returns `0` for null/empty names; wraps the lower-level hash lookup. Confirm calling convention before direct native use. |
+| Name lowercase/hash helper | `0x008C6DA0` | Static candidate | Lowercases the input dvar name, then calls the lower-level hash lookup. |
 | Lower-level hash lookup | `0x008C6D30` | Static candidate | Looks up `0x029F4548 + (hash & 0x3ff) * 4`, then walks `+0x58` until struct `+0x08` matches. |
 | Dvar type helper | `0x0065EBC0` | Static candidate | Returns struct `+0x10`, or `0xD` for null. |
+| Dvar string-by-name helper | `0x006622C0` | Static candidate | Calls `0x006DC400`, then `0x004188D0`; used by `getdvarint` and `getdvarfloat` wrappers before numeric conversion. |
 | Dvar string helper | `0x004188D0` | Static candidate | Reads current string value through the dvar value union, returns empty string for null dvar. |
 | Dvar vector helper | `0x0054BF10` | Static candidate | Reads three current float/vector values from `+0x18`, `+0x1C`, and `+0x20`. |
+| Dvar color component helpers | `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Static candidate | Read packed color byte lanes from current value `+0x18`, scaled to float. |
 
 Read-only bucket-chain validation:
 

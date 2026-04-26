@@ -110,6 +110,13 @@ Focused Ghidra research on 2026-04-26 found the script wrapper cluster in the VM
 
 The native dvar-by-name candidate is `0x006DC400`. It returns null for null/empty names and otherwise calls the lower-level hash lookup path. The lower-level lookup at `0x008C6D30` uses bucket heads at `0x029F4548`, bucket index `hash & 0x3ff`, name hash at dvar struct `+0x08`, and next pointer at `+0x58`.
 
+Additional focused findings:
+
+- `getdvarint` and `getdvarfloat` wrappers use the string path (`0x006622C0`) and then convert through `FUN_00A6CC1A` / `_atof`.
+- `getdvarvector` validates dvar type through `0x0065EBC0` and reads vector components through `0x0054BF10`.
+- The color wrappers read byte lanes from packed current value `+0x18`; observed helper order is low byte, `>>8`, `>>16`, `>>24`, matching red/green/blue/alpha convention.
+- The public script function name table has `getdvar` at table index `0x227` (`0x00D63B5C`), followed by the color/vector/numeric dvar names, but that table index is not the runtime VM case. Do not use it as the wrapper dispatch ID.
+
 Research guidance:
 
 - Treat these as evidence that the GSC API exists, not as a confirmed native callable path.
