@@ -1,0 +1,121 @@
+# Upcoming Feature Recon
+
+Research date: 2026-04-26.
+
+Target: current Steam Zombies `t6zm.exe`, 32-bit.
+
+Scope: future app features for round/game timer, backward movement speed, FOV/FPS configuration, chat/console interaction, and history persistence. Keep implementation notes read-only unless a future design explicitly chooses a safe in-game command/config path. Do not document memory-writing procedures here.
+
+## Tooling Used
+
+| Tool | Result |
+| --- | --- |
+| Ghidra 12.0.4 headless | Confirmed static dvar registrations, command registrations, notify/script layout, and selected global references. |
+| x32dbg headless | Binary starts and accepts script/command options, but this run did not produce useful command output before shutdown. Prefer x32dbg GUI for small live inspections, or read-only process-memory probes for repeatable value validation. |
+| Read-only live process inspection | Validated active-match stat/player fields and live dvar structs in PID `27004`. |
+
+## Timer And History
+
+No clean standalone writable millisecond timer candidate was found by the read-only increasing-counter scan over `0x01000000-0x04000000`.
+
+Recommended app design:
+
+| Feature | Source | Notes |
+| --- | --- | --- |
+| Round timer | Existing `start_of_round` and `end_of_round` notify events | Use the native event `Tick` already published in shared snapshot records. Compute elapsed time from the latest `start_of_round`; freeze/finalize on `end_of_round`. |
+| Game timer | First round/gameplay event plus subsequent native event ticks | Start from the first observed `start_of_round` for the current match unless a better map-load notify is later proven. |
+| History save trigger | Existing `end_game` notify target | Treat `end_game` as the reliable game-over signal. Persist current stats, recent events, timers, box rolls, and final timestamps when this event arrives. |
+
+Do not build the history feature around a string named `game_over`: static search found `end_game` as the existing production target, while `game_over` did not produce a useful referenced command/notify path in this pass.
+
+## FOV Configurator
+
+Ghidra confirmed FOV dvar registrations in `FUN_004f3710`. Live process inspection confirmed matching dvar structs in an active Zombies match.
+
+| Dvar | Pointer slot / source | Live struct | Type | Current | Default | Range / notes |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| `cg_fov` | `0x0111810C` | `0x02A18A08` | float | `65` | `65` | Static registration: default `65`, min `1`, max `160`, flags `0x80`. |
+| `cg_fovScale` | `0x01116710` | `0x02A18A68` | float | `1` | `1` | Static registration: default `1`, min `0.2`, max `2.0`, flags `0x80`. |
+| `cg_fovMin` | `0x0108008C` | `0x02A18AC8` | float | `10` | `10` | Static registration: default `10`, min `1`, max `160`, flags `0x80`. |
+| `cg_fovExtraCam` | `0x011168F4` | `0x02A18B28` | float | `30` | `30` | Static registration: default `30`, min `1`, max `160`, flags `0x80`. |
+| `cg_fov_default` | `0x029F0540` candidate slot | `0x029F5728` | float | `65` | `65` | Registered in `FUN_00623020`; validate after restart before production use. |
+
+Observed dvar struct shape:
+
+| Offset | Meaning observed |
+| ---: | --- |
+| `+0x00` | ASCII name pointer |
+| `+0x0C` | Flags |
+| `+0x10` | Type (`2` for float, `6` for int) |
+| `+0x18` | Current value |
+| `+0x28` | Latched value |
+| `+0x38` | Reset/default value |
+
+Future configurator should prefer a safe dvar/config/command abstraction. Do not hard-code heap dvar struct addresses as the only path; use pointer slots or name lookup where possible.
+
+## FPS Configurator
+
+Ghidra confirmed `com_maxfps` registration in `FUN_0088a0d0`. Live process inspection confirmed the dvar struct in an active match.
+
+| Dvar | Pointer slot | Live struct | Type | Current | Default | Range / notes |
+| --- | ---: | ---: | --- | ---: | ---: | --- |
+| `com_maxfps` | `0x025BA4B0` | `0x02A09048` | int | `0` | `0` | Static registration: default `0`, min `0`, max `1000`, flags `0x1`. `0` appears to mean uncapped/default behavior. |
+| `r_vsync` | `0x0342AD50` | `0x02A0F168` | bool | `0` | `1` | Static registration in renderer dvar setup; active-match current value was off. |
+
+Related timing dvars also confirmed:
+
+| Dvar | Pointer slot | Live struct | Type | Current | Notes |
+| --- | ---: | ---: | --- | ---: | --- |
+| `com_timescale` | `0x02538A74` | `0x02A09B88` | float | `1` | Static range includes `0.001` to `10`. Not an FPS limiter; useful for diagnostics only. |
+| `timescale` | `0x025BA47C` | `0x02A09BE8` | float | `1` | Gameplay speed/time scaling dvar; do not use for FPS configuration. |
+
+## Backward Movement Speed
+
+Live dvar structs were found by scanning for dvar records whose name pointer matched the static string addresses. Ghidra did not produce normal code xrefs for these names, so treat them as live observed dvars and validate across a restart before production use.
+
+| Dvar | Static name address | Live struct | Type | Current/default | Notes |
+| --- | ---: | ---: | --- | ---: | --- |
+| `g_speed` | `0x00BC725C` | `0x029F6E08` | int | `190` | Matches the already-confirmed local speed field value `0x02346B34 = 190` in the active match. |
+| `player_sprintSpeedScale` | `0x00BC52D4` | `0x029FFDA8` | float | `1.5` | Sprint speed multiplier. |
+| `player_backSpeedScale` | `0x00C0C32C` | `0x029FFAA8` | float | `0.7` | Likely target for a backward-movement-speed fix. |
+| `player_strafeSpeedScale` | `0x00C54408` | `0x029FFA48` | float | `0.8` | Useful comparison when designing movement presets. |
+
+Future design should expose user-facing presets and validation, not raw memory edits. If the fix is implemented through dvars, use a safe command/config path and clearly constrain values.
+
+## Chat And Console
+
+Static Ghidra findings:
+
+| Area | Function/address | Finding |
+| --- | ---: | --- |
+| Chat command registration | `FUN_0046bd90` | Registers `say` and `say_team` through command registration paths. |
+| Server/client command parser | `FUN_00513290` | Reads a command string into a 1024-byte local buffer, compares `say` and `say_team`, then dispatches chat behavior. |
+| Chat dispatch candidate | `FUN_006472A0` | Called from the `say`/`say_team` branches with a team/public mode argument. |
+| UI chat commands | `FUN_00409EA0` | Registers `chatmodepublic` at handler `0x007E80C0` and `chatmodeteam` at handler `0x007E80E0`. |
+| Console commands | `FUN_00409EA0` | Also registers `clear` and `con_echo`. |
+
+This identifies where chat/console behavior enters the game, but it is not yet a production design. The future app should first decide whether it can use an existing safe command buffer or user-facing config/console route. Do not document or implement generic memory-writing or thread-injection steps as the chat solution.
+
+## Active Match Validation Snapshot
+
+Observed in active Zombies match on 2026-04-26:
+
+| Field | Address | Value |
+| --- | ---: | ---: |
+| Round | `0x0233FA10` | `1` |
+| Points | `0x0234C068` | `500` |
+| Position X/Y/Z | `0x02346AC8` / `0x02346ACC` / `0x02346AD0` | `1675`, `-417`, `-59.786846` |
+| Gravity | `0x02346B2C` | `800` |
+| Local speed field | `0x02346B34` | `190` |
+| Player info health | `0x02346CD8` | `100` |
+| GEntity health | `0x021C5868` | `100` |
+| View angle X/Y | `0x02346C9C` / `0x02346CA0` | `-178.5843`, `0` |
+
+These values are consistent with the existing confirmed player/stat layout.
+
+## Follow-Up Validation
+
+- Restart `t6zm.exe` and confirm dvar pointer slots still resolve to the same names and sane values.
+- Validate `player_backSpeedScale` behavior in a controlled offline movement test before building a preset.
+- Validate timer/history behavior with the monitor loaded: capture `start_of_round`, `end_of_round`, and `end_game` ticks in one complete match.
+- Use x32dbg GUI only for narrow inspection windows around the static functions above if read-only validation is insufficient.

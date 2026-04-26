@@ -80,6 +80,24 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 | Zombie0 GEntity | `0x021C9B28` | `address` | Confirmed | Structural address, not player-facing stat. |
 | GEntity size | `0x0000031C` | `stride` | Confirmed | Entity stride/size value, not absolute process address. |
 
+## Runtime dvar pointers
+
+These are useful for the upcoming FOV/FPS/movement configurator work. They were validated in one active Zombies match on 2026-04-26, but dvar heap struct addresses should still be rechecked after a process restart.
+
+| Dvar | Pointer slot / lookup | Live struct | Type | Observed value | Status | Notes |
+| --- | ---: | ---: | --- | ---: | --- | --- |
+| `cg_fov` | `0x0111810C` | `0x02A18A08` | float | `65` | Observed | Static registration default `65`, min `1`, max `160`. |
+| `cg_fovScale` | `0x01116710` | `0x02A18A68` | float | `1` | Observed | Static registration default `1`, min `0.2`, max `2.0`. |
+| `cg_fovMin` | `0x0108008C` | `0x02A18AC8` | float | `10` | Observed | Static registration default `10`, min `1`, max `160`. |
+| `cg_fovExtraCam` | `0x011168F4` | `0x02A18B28` | float | `30` | Observed | Static registration default `30`, min `1`, max `160`. |
+| `cg_fov_default` | `0x029F0540` candidate slot | `0x029F5728` | float | `65` | Needs restart validation | Registered in renderer/client setup. |
+| `com_maxfps` | `0x025BA4B0` | `0x02A09048` | int | `0` | Observed | Static registration default `0`, min `0`, max `1000`; `0` appears to mean uncapped/default behavior. |
+| `r_vsync` | `0x0342AD50` | `0x02A0F168` | bool | `0` | Observed | Static registration default/reset was `1`; active match current value was off. |
+| `g_speed` | name-pointer lookup | `0x029F6E08` | int | `190` | Observed | Matches local speed field `0x02346B34`. |
+| `player_sprintSpeedScale` | name-pointer lookup | `0x029FFDA8` | float | `1.5` | Observed | Movement tuning dvar. |
+| `player_backSpeedScale` | name-pointer lookup | `0x029FFAA8` | float | `0.7` | Observed | Likely target for backward movement speed fix research. |
+| `player_strafeSpeedScale` | name-pointer lookup | `0x029FFA48` | float | `0.8` | Observed | Useful movement comparison value. |
+
 ## Validation notes
 
 - The points address was found with x86 `cdb.exe` by scanning writable memory for the visible points value.
@@ -91,3 +109,4 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 - `View angle Y` remains uncertain because current testing only showed `0`; keep it listed as needing more semantic validation.
 - The additional current-Steam research candidates were kept separate from the confirmed rows because they are structurally well-supported by the current player/inventory cluster and older BO2 Zombies layouts, but they still need live validation on the current Steam build.
 - Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
+- Dvar heap struct addresses are runtime observations. Prefer static pointer slots or name-based lookup over hard-coding heap addresses.

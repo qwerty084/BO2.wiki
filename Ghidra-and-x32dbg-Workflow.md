@@ -86,6 +86,14 @@ Avoid:
 - Reusing the earlier CDB/WinDbg VM notify trace approach that froze the game during testing.
 - Any workflow that writes to game memory or attempts to hide/debug around protections.
 
+### 2026-04-26 headless note
+
+`x32dbg` headless at `C:\Users\w\Downloads\snapshot_2026-04-20_19-04\release\x32\headless.exe` starts and accepts `-c` / `-cf`, but in the 2026-04-26 recon run it entered the command loop and shut down without useful command output. For now:
+
+- Use Ghidra headless for repeatable static findings.
+- Use read-only process-memory probes for value validation.
+- Use x32dbg GUI only when a small live code window or breakpoint is genuinely needed.
+
 ## Debugging Box Weapon Tracking
 
 The useful debug sequence is:

@@ -111,6 +111,19 @@ Current shared-memory snapshot shape:
 | Counters | Summary drops, matched notify drops, published notify count |
 | Write sequence | Odd/even generation used by the app to avoid reading torn snapshots |
 
+## Timer And History Implications
+
+The upcoming game/round timer and match-history features do not need a newly confirmed timer address yet.
+
+| Feature | Recommended event source | Notes |
+| --- | --- | --- |
+| Round timer start | `start_of_round` | Use the native `Tick` already stored in shared snapshot event records. |
+| Round timer stop/finalize | `end_of_round` | Freeze or record the completed round duration when this event arrives. |
+| Match/game timer | First `start_of_round` or first gameplay event in the current match | Use event ticks to compute elapsed wall-clock time in the app. |
+| History persistence trigger | `end_game` | Save final stats/events when this notify arrives. |
+
+Static recon on 2026-04-26 did not find a better standalone writable millisecond timer candidate. Treat `end_game` as the production game-over signal; do not wait for a separate `game_over` notify unless live evidence later proves one.
+
 ## Implementation Validation
 
 Validated in-game on 2026-04-26 against Steam Zombies `t6zm.exe`.
