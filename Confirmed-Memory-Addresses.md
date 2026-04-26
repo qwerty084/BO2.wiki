@@ -97,6 +97,21 @@ These are useful for the upcoming FOV/FPS/movement configurator work. They were 
 | `player_sprintSpeedScale` | name-pointer lookup | `0x029FFDA8` | float | `1.5` | Observed | Movement tuning dvar. |
 | `player_backSpeedScale` | name-pointer lookup | `0x029FFAA8` | float | `0.7` | Observed | Likely target for backward movement speed fix research. |
 | `player_strafeSpeedScale` | name-pointer lookup | `0x029FFA48` | float | `0.8` | Observed | Useful movement comparison value. |
+| `mapname` | name-pointer lookup | `0x02A32AA8` | string | `zm_transit` | Observed on Town | Base map token; current value pointer observed at `0x02BFD8C4`. |
+| `ui_mapname` | name-pointer lookup | `0x02A0A1E8` | string | `zm_transit` | Observed on Town | UI-facing base map token; shared current value pointer observed at `0x02BFD8C4`. |
+| `ui_zm_mapstartlocation` | name-pointer lookup | `0x02A0A308` | string | `town` | Observed on Town | Green Run submap/start-location token; current value pointer observed at `0x02BFF664`. |
+
+## Map identity
+
+Town validation in active Zombies, paused in round, PID `27768`:
+
+| Field | Source | Observed value | Notes |
+| --- | --- | --- | --- |
+| Base map | `mapname` / `ui_mapname` | `zm_transit` | Read from string dvars above. |
+| Start location | `ui_zm_mapstartlocation` | `town` | Distinguishes the Green Run submap. |
+| Derived internal token | `zm_transit` + `_gump_` + `town` | `zm_transit_gump_town` | Matches the user-confirmed internal map name and loaded-memory string hits. |
+
+Loaded-memory occurrences of `zm_transit_gump_town` were observed at `0x0129C9F0`, `0x012BD218`, `0x012C4D98`, `0x017DAD60`, and `0x02C86904`. Prefer the dvars for app code; treat direct full-token string hits as validation evidence and fallback research only.
 
 ## Validation notes
 
@@ -110,3 +125,4 @@ These are useful for the upcoming FOV/FPS/movement configurator work. They were 
 - The additional current-Steam research candidates were kept separate from the confirmed rows because they are structurally well-supported by the current player/inventory cluster and older BO2 Zombies layouts, but they still need live validation on the current Steam build.
 - Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
 - Dvar heap struct addresses remained stable across one full process restart during 2026-04-26 validation, but production code should still prefer static pointer slots or name-based lookup over hard-coding heap addresses.
+- Map identity on Town should be read as `mapname`/`ui_mapname` plus `ui_zm_mapstartlocation`; validate the same dvars on other maps before expanding the friendly-name lookup table.

@@ -28,6 +28,30 @@ Recommended app design:
 
 Do not build the history feature around a string named `game_over`: static search found `end_game` as the existing production target, while `game_over` did not produce a useful referenced command/notify path in this pass.
 
+## Map Name Detection
+
+Live Town validation after BO2 restart, PID `27768`, found the map identity split across dvars:
+
+| Dvar | Static name | Live struct | Type | Observed value | Notes |
+| --- | ---: | ---: | --- | --- | --- |
+| `mapname` | `0x00BC617C` | `0x02A32AA8` | string | `zm_transit` | Engine/base map name. |
+| `ui_mapname` | `0x00C1B074` | `0x02A0A1E8` | string | `zm_transit` | UI-facing base map name. |
+| `ui_zm_mapstartlocation` | `0x00C42324` | `0x02A0A308` | string | `town` | Zombies start-location/submap token. |
+| `ui_zm_gamemodegroup` | `0x00BEBB0C` | `0x02A371E8` | enum/int | `1` | Not a useful map string in this pass. |
+
+The full internal Town name supplied by the user, `zm_transit_gump_town`, was also present in loaded map memory at `0x0129C9F0`, `0x012BD218`, `0x012C4D98`, `0x017DAD60`, and `0x02C86904`. These looked like loaded asset/string-pool occurrences rather than the best primary app source.
+
+Recommended app design:
+
+| Step | Source | Result |
+| --- | --- | --- |
+| 1 | Read `mapname` or `ui_mapname` | Base map token, currently `zm_transit`. |
+| 2 | Read `ui_zm_mapstartlocation` | Submap/start location, currently `town`. |
+| 3 | If base map is `zm_transit` and start location is non-empty, derive `base + "_gump_" + startLocation` | Current Town full internal token: `zm_transit_gump_town`. |
+| 4 | Use a small lookup table | Convert tokens to friendly labels such as `Town`; keep fallback display as the raw token. |
+
+For maps without a start-location split, fall back to the base `mapname` value. Validate the same dvars on at least one non-Green-Run map before treating this as complete.
+
 ## FOV Configurator
 
 Ghidra confirmed FOV dvar registrations in `FUN_004f3710`. Live process inspection confirmed matching dvar structs in an active Zombies match.
