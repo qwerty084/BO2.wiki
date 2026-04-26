@@ -55,8 +55,9 @@ High-signal box events:
 | `weapon_fly_away_end` | Level-wide end of fly-away sequence |
 | `arrived` | Box arrival animation completed |
 | `left` | Box departure animation completed |
-| `opened` | Box open animation completed |
 | `closed` | Box close animation completed |
+
+`opened` is confirmed as a real box notify, but production intentionally does not track it because `randomization_done` is the useful roll event and now carries the weapon alias. See [BO2 Box Weapon Tracking](BO2-Box-Weapon-Tracking).
 
 Hack/lock box events:
 
@@ -93,19 +94,20 @@ Recommended production flow:
 
 1. Resolve a fixed allowlist of notify names at monitor startup with `SL_GetStringOfSize`.
 2. Store only numeric `stringValue` IDs in a small production target table.
-3. In the `VM_Notify` detour, call the original function, compare `stringValue` against the target table, and return immediately for non-target notifies.
+3. In the `VM_Notify` detour, compare `stringValue` against the target table and return immediately for non-target notifies.
 4. Queue only matched events into a small native ring.
 5. Resolve event names from the static target table, not by scanning the script string pool.
 6. For `start_of_round` and `end_of_round`, read the current round address off-hook and publish that value.
-7. Publish a compact shared-memory snapshot for the UI.
+7. For `randomization_done`, call the original notify first, then read the owner-scoped weapon alias from script child variables.
+8. Publish a compact shared-memory snapshot for the UI.
 
 Current shared-memory snapshot shape:
 
 | Field | Notes |
 | --- | --- |
-| Version | `4` |
+| Version | `6` |
 | Event buffer | 128-record circular buffer |
-| Event record | Type, value, owner ID, script string ID, name |
+| Event record | Type, value, owner ID, script string ID, name, weapon name |
 | Counters | Summary drops, matched notify drops, published notify count |
 | Write sequence | Odd/even generation used by the app to avoid reading torn snapshots |
 
@@ -116,7 +118,7 @@ Validated in-game on 2026-04-26 against Steam Zombies `t6zm.exe`.
 | Area | Status | Notes |
 | --- | --- | --- |
 | `VM_Notify` event path | Working | Native monitor publishes matched script notify events to the app without high-frequency external polling. |
-| Shared-memory snapshot | Confirmed | Snapshot version is `4`; app reads only stable even write generations to avoid torn event records. |
+| Shared-memory snapshot | Confirmed | Snapshot version is `6`; app reads only stable even write generations to avoid torn event records and decodes `WeaponName[64]`. |
 | Production build | Confirmed | `BO2Monitor` `Production|Win32` enables `BO2MONITOR_ENABLE_VM_NOTIFY_HOOK`; non-production builds report `CaptureDisabled` instead of silently claiming hook support. |
 | Fallback behavior | Preserved | Polling fallback remains diagnostic/degraded behavior when the hook is unavailable or unsupported. |
 
@@ -126,42 +128,19 @@ Base gameplay:
 
 - `start_of_round`
 - `end_of_round`
-- `powerup_grabbed`
-- `dog_round_starting`
-- `power_on`
 - `end_game`
-- `perk_bought`
-- `weapon_bought`
-- `zom_kill`
 
 Mystery box:
 
 - `chest_accessed`
 - `user_grabbed_weapon`
-- `weapon_grabbed`
 - `randomization_done`
 - `box_moving`
 - `weapon_fly_away_start`
 - `weapon_fly_away_end`
 - `arrived`
 - `left`
-- `opened`
 - `closed`
-- `box_hacked_respin`
-- `box_hacked_rerespin`
-- `box_locked`
-- `locked`
-- `unlocked`
-- `box_spin_done`
-- `zbarrier_state_change`
-- `kill_chest_think`
-- `unregister_unitrigger_on_kill_think`
-- `lid_closed`
-- `kill_weapon_movement`
-- `kill_respin_think_thread`
-- `kill_respin_respin_think_thread`
-- `mb_hostmigration`
-- `stop_open_idle`
 
 ## Validation Status
 
@@ -173,6 +152,7 @@ Confirmed by live capture:
 - `weapon_bought`
 - `spent_points`
 - Round 1 completion followed by round 2 start
+- `randomization_done` with weapon aliases such as `rpd_zm` and `hamr_zm`
 
 Confirmed by script-source research, still useful to validate with live box interaction:
 
