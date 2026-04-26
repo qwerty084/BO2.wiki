@@ -12,7 +12,7 @@ Scope: future app features for round/game timer, backward movement speed, FOV/FP
 | --- | --- |
 | Ghidra 12.0.4 headless | Confirmed static dvar registrations, command registrations, notify/script layout, and selected global references. |
 | x32dbg headless | Binary starts and accepts script/command options, but this run did not produce useful command output before shutdown. Prefer x32dbg GUI for small live inspections, or read-only process-memory probes for repeatable value validation. |
-| Read-only live process inspection | Validated active-match stat/player fields and live dvar structs in PID `27004`. |
+| Read-only live process inspection | Validated active-match stat/player fields and live dvar structs in PID `27004`, then repeated after BO2 restart in PID `27768`. |
 
 ## Timer And History
 
@@ -38,7 +38,7 @@ Ghidra confirmed FOV dvar registrations in `FUN_004f3710`. Live process inspecti
 | `cg_fovScale` | `0x01116710` | `0x02A18A68` | float | `1` | `1` | Static registration: default `1`, min `0.2`, max `2.0`, flags `0x80`. |
 | `cg_fovMin` | `0x0108008C` | `0x02A18AC8` | float | `10` | `10` | Static registration: default `10`, min `1`, max `160`, flags `0x80`. |
 | `cg_fovExtraCam` | `0x011168F4` | `0x02A18B28` | float | `30` | `30` | Static registration: default `30`, min `1`, max `160`, flags `0x80`. |
-| `cg_fov_default` | `0x029F0540` candidate slot | `0x029F5728` | float | `65` | `65` | Registered in `FUN_00623020`; validate after restart before production use. |
+| `cg_fov_default` | `0x029F0540` candidate slot | `0x029F5728` | float | `65` | `65` | Registered in `FUN_00623020`; validated after restart. |
 
 Observed dvar struct shape:
 
@@ -71,7 +71,7 @@ Related timing dvars also confirmed:
 
 ## Backward Movement Speed
 
-Live dvar structs were found by scanning for dvar records whose name pointer matched the static string addresses. Ghidra did not produce normal code xrefs for these names, so treat them as live observed dvars and validate across a restart before production use.
+Live dvar structs were found by scanning for dvar records whose name pointer matched the static string addresses. Ghidra did not produce normal code xrefs for these names, but live values were stable across one full BO2 restart.
 
 | Dvar | Static name address | Live struct | Type | Current/default | Notes |
 | --- | ---: | ---: | --- | ---: | --- |
@@ -113,9 +113,21 @@ Observed in active Zombies match on 2026-04-26:
 
 These values are consistent with the existing confirmed player/stat layout.
 
+Restart validation in Town, paused in round, PID `27768`:
+
+| Field | Address / slot | Value |
+| --- | ---: | ---: |
+| Round | `0x0233FA10` | `1` |
+| Points / kills | `0x0234C068` / `0x0234C080` | `630`, `1` |
+| Position X/Y/Z | `0x02346AC8` / `0x02346ACC` / `0x02346AD0` | `832.0066`, `-370.39484`, `-61.875` |
+| Speed / gravity | `0x02346B34` / `0x02346B2C` | `190`, `800` |
+| Health | `0x02346CD8` / `0x021C5868` | `100`, `100` |
+| FOV dvars | `0x0111810C`, `0x01116710`, `0x0108008C`, `0x011168F4` | same live struct pointers and values as first run |
+| FPS dvars | `0x025BA4B0`, `0x0342AD50` | `com_maxfps = 0`, `r_vsync = 0` |
+| Movement dvars | name-pointer lookup | `g_speed = 190`, `player_backSpeedScale = 0.7`, `player_strafeSpeedScale = 0.8`, `player_sprintSpeedScale = 1.5` |
+
 ## Follow-Up Validation
 
-- Restart `t6zm.exe` and confirm dvar pointer slots still resolve to the same names and sane values.
 - Validate `player_backSpeedScale` behavior in a controlled offline movement test before building a preset.
 - Validate timer/history behavior with the monitor loaded: capture `start_of_round`, `end_of_round`, and `end_game` ticks in one complete match.
 - Use x32dbg GUI only for narrow inspection windows around the static functions above if read-only validation is insufficient.
