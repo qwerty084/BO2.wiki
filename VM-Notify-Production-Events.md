@@ -103,10 +103,22 @@ Current shared-memory snapshot shape:
 
 | Field | Notes |
 | --- | --- |
-| Version | `3` |
+| Version | `4` |
 | Event buffer | 128-record circular buffer |
 | Event record | Type, value, owner ID, script string ID, name |
 | Counters | Summary drops, matched notify drops, published notify count |
+| Write sequence | Odd/even generation used by the app to avoid reading torn snapshots |
+
+## Implementation Validation
+
+Validated in-game on 2026-04-26 against Steam Zombies `t6zm.exe`.
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| `VM_Notify` event path | Working | Native monitor publishes matched script notify events to the app without high-frequency external polling. |
+| Shared-memory snapshot | Confirmed | Snapshot version is `4`; app reads only stable even write generations to avoid torn event records. |
+| Production build | Confirmed | `BO2Monitor` `Production|Win32` enables `BO2MONITOR_ENABLE_VM_NOTIFY_HOOK`; non-production builds report `CaptureDisabled` instead of silently claiming hook support. |
+| Fallback behavior | Preserved | Polling fallback remains diagnostic/degraded behavior when the hook is unavailable or unsupported. |
 
 ## Current Production Target Set
 
