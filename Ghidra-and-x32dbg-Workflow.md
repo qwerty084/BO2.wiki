@@ -108,7 +108,7 @@ Focused Ghidra research on 2026-04-26 found the script wrapper cluster in the VM
 | `0x6B` | `0x008F3BA0` | `getdvarvector` |
 | `0x6C-0x6F` | `0x008F3CB0`, `0x008F3D50`, `0x008F3DF0`, `0x008F3E90` | `getdvarcolor*` |
 
-The native dvar-by-name candidate is `0x006DC400`. It returns null for null/empty names and otherwise calls the lower-level hash lookup path. The lower-level lookup at `0x008C6D30` uses bucket heads at `0x029F4548`, bucket index `hash & 0x3ff`, name hash at dvar struct `+0x08`, and next pointer at `+0x58`.
+The native dvar-by-name helper is `0x006DC400`. A direct in-process diagnostic on 2026-04-27 validated it as cdecl `dvar* (const char*)`: empty and missing names returned null, while `mapname`, `ui_zm_mapstartlocation`, `g_speed`, `cg_fov`, `player_backSpeedScale`, `com_maxfps`, and `r_vsync` returned the expected dvar structs. The lower-level lookup at `0x008C6D30` uses bucket heads at `0x029F4548`, bucket index `hash & 0x3ff`, name hash at dvar struct `+0x08`, and next pointer at `+0x58`.
 
 Additional focused findings:
 
@@ -116,14 +116,17 @@ Additional focused findings:
 - `getdvarvector` validates dvar type through `0x0065EBC0` and reads vector components through `0x0054BF10`.
 - The color wrappers read byte lanes from packed current value `+0x18`; observed helper order is low byte, `>>8`, `>>16`, `>>24`, matching red/green/blue/alpha convention.
 - The public script function name table has `getdvar` at table index `0x227` (`0x00D63B5C`), followed by the color/vector/numeric dvar names, but that table index is not the runtime VM case. Do not use it as the wrapper dispatch ID.
+- `0x0065EBC0` was directly validated as cdecl `int (dvar*)`, returning the type at `+0x10` and `13` for null.
+- `0x004188D0` and `0x006622C0` are context-sensitive formatter helpers. They returned the expected empty/null and false-bool constants, but formatted values for string/int/float dvars faulted from the diagnostic thread. Treat them as GSC/game-context helpers, not generic app-thread helpers.
 
 Research guidance:
 
-- Treat these as evidence that the GSC API exists, not as a confirmed native callable path.
-- Prefer the native dvar lookup or read-only bucket traversal underneath those wrappers before production code depends on generic dvar-by-name reads.
+- Treat these as evidence that the GSC API exists, not as a native callable script-VM path.
+- Prefer the validated native dvar lookup plus direct value-union reads, or external read-only bucket traversal, before production code depends on generic dvar-by-name reads.
 - Validate any native lookup candidate against already-known dvars from `Confirmed-Memory-Addresses`, including `cg_fov`, `g_speed`, `mapname`, and `ui_zm_mapstartlocation`.
 - Keep Ghidra passes narrow. Broad xref/decompile scripts over all strings can time out; start from exact string VAs and table references, then decompile only the small number of candidate registration/handler functions.
 - Do not document or implement a generic script-VM call path just to read dvars. The app should use read-only native lookup or validated dvar slots unless a future feature genuinely needs script VM semantics.
+- A repeat live diagnostic load crashed BO2 after the first successful run. Avoid repeat in-process diagnostic probes; if live confirmation is needed, prefer x32dbg GUI inspection or external read-only memory reads.
 
 ## Debugging Box Weapon Tracking
 

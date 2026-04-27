@@ -110,14 +110,32 @@ These addresses describe the current Steam dvar hash table and helpers observed 
 | Dvar bucket head array | `0x029F4548` | Observed live | 1024 bucket heads; bucket index is `dvarHash & 0x3ff`. |
 | Dvar name hash | struct `+0x08` | Observed live | Compared by the native lookup against the requested dvar hash. |
 | Dvar next pointer | struct `+0x58` | Observed live | Singly linked bucket-chain pointer. |
-| Native dvar-by-name candidate | `0x006DC400` | Static candidate | Returns `0` for null/empty names; wraps the lower-level hash lookup. Confirm calling convention before direct native use. |
+| Native dvar-by-name helper | `0x006DC400` | Directly validated | cdecl `dvar* (const char*)`; returns `0` for null/empty/missing names and valid structs for known names. |
 | Name lowercase/hash helper | `0x008C6DA0` | Static candidate | Lowercases the input dvar name, then calls the lower-level hash lookup. |
 | Lower-level hash lookup | `0x008C6D30` | Static candidate | Looks up `0x029F4548 + (hash & 0x3ff) * 4`, then walks `+0x58` until struct `+0x08` matches. |
-| Dvar type helper | `0x0065EBC0` | Static candidate | Returns struct `+0x10`, or `0xD` for null. |
-| Dvar string-by-name helper | `0x006622C0` | Static candidate | Calls `0x006DC400`, then `0x004188D0`; used by `getdvarint` and `getdvarfloat` wrappers before numeric conversion. |
-| Dvar string helper | `0x004188D0` | Static candidate | Reads current string value through the dvar value union, returns empty string for null dvar. |
+| Dvar type helper | `0x0065EBC0` | Directly validated | cdecl `int (dvar*)`; returns struct `+0x10`, or `0xD` for null. |
+| Dvar string-by-name helper | `0x006622C0` | GSC-context helper | Calls `0x006DC400`, then `0x004188D0`; used by `getdvarint` and `getdvarfloat` wrappers before numeric conversion. Not recommended as an app-thread helper. |
+| Dvar value formatter | `0x004188D0` | GSC-context helper | Returns empty string for null dvar, then dispatches through `0x008C6270`; direct app-thread calls faulted for formatted string/int/float values during validation. |
+| Dvar formatter dispatch | `0x008C6270` | Static confirmed | Dispatches by dvar type at struct `+0x10`; observed types include bool `1`, float `2`, vector `4`, int `6`, string `8`, color `9`. |
 | Dvar vector helper | `0x0054BF10` | Static candidate | Reads three current float/vector values from `+0x18`, `+0x1C`, and `+0x20`. |
 | Dvar color component helpers | `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Static candidate | Read packed color byte lanes from current value `+0x18`, scaled to float. |
+
+Direct in-process validation on 2026-04-27 in Town, PID `17504`:
+
+| Dvar | Struct from `0x006DC400` | Type from `0x0065EBC0` | Direct current value |
+| --- | ---: | ---: | --- |
+| empty string | `0x00000000` | `13` | null |
+| `codex_missing_dvar` | `0x00000000` | `13` | null |
+| `mapname` | `0x02A32AA8` | `8` | `zm_transit` |
+| `ui_mapname` | `0x02A0A1E8` | `8` | `zm_transit` |
+| `ui_zm_mapstartlocation` | `0x02A0A308` | `8` | `town` |
+| `g_speed` | `0x029F6E08` | `6` | `190` |
+| `cg_fov` | `0x02A18A08` | `2` | `65.0` |
+| `player_backSpeedScale` | `0x029FFAA8` | `2` | `0.7` |
+| `com_maxfps` | `0x02A09048` | `6` | `0` |
+| `r_vsync` | `0x02A0F168` | `1` | `false` |
+
+The direct diagnostic was useful once, but a repeat load/rerun crashed the BO2 process. Do not build a repeat diagnostic workflow around running these helpers inside the game. Prefer external read-only bucket traversal, or a production monitor path that calls only the validated resolver/type helpers and reads the dvar value union directly.
 
 Read-only bucket-chain validation:
 
@@ -158,3 +176,4 @@ Loaded-memory occurrences of `zm_transit_gump_town` were observed at `0x0129C9F0
 - Dvar heap struct addresses remained stable across one full process restart during 2026-04-26 validation, but production code should still prefer static pointer slots or name-based lookup over hard-coding heap addresses.
 - Map identity on Town should be read as `mapname`/`ui_mapname` plus `ui_zm_mapstartlocation`; validate the same dvars on other maps before expanding the friendly-name lookup table.
 - The dvar hash bucket table gives a generic read-only name lookup path: walk all buckets or use known hashes, compare names through struct `+0x00`, then read values according to struct `+0x10`.
+- Direct calls validated `0x006DC400` and `0x0065EBC0`, but the formatter/string helpers are context-sensitive. For app work, resolve a dvar pointer and read `+0x18` by type instead of calling `0x004188D0` / `0x006622C0` from an arbitrary thread.

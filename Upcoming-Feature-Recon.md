@@ -13,6 +13,7 @@ Scope: future app features for round/game timer, backward movement speed, FOV/FP
 | Ghidra 12.0.4 headless | Confirmed static dvar registrations, command registrations, notify/script layout, and selected global references. |
 | x32dbg headless | Binary starts and accepts script/command options, but this run did not produce useful command output before shutdown. Prefer x32dbg GUI for small live inspections, or read-only process-memory probes for repeatable value validation. |
 | Read-only live process inspection | Validated active-match stat/player fields and live dvar structs in PID `27004`, then repeated after BO2 restart in PID `27768`. |
+| Short-lived in-process dvar diagnostic | Directly called the native dvar lookup/type helpers in Town, PID `17504`, and compared returned dvar pointers against direct struct reads. |
 
 ## Timer And History
 
@@ -118,7 +119,7 @@ Current status:
 | --- | --- | --- |
 | GSC API existence | Confirmed by local strings and public BO2 script evidence | Examples use `getDvar("name")`, `getDvarFloat("name")`, and `getdvarint("name")`. |
 | BO2 GSC wrapper cluster | Observed in Ghidra | Interpreter cases `0x68-0x6f` call dvar wrappers at `0x008F39E0-0x008F3E90`. |
-| Native dvar-by-name lookup | Candidate confirmed by static and live evidence | `FUN_006DC400` wraps the lower-level hash lookup and returns a dvar pointer for non-empty names. Calling convention still needs validation before direct native use. |
+| Native dvar-by-name lookup | Directly validated in-process | `0x006DC400` is callable as cdecl `dvar* (const char*)`; it returns null for empty/missing names and valid dvar structs for known names. |
 | Current app-facing read path | Confirmed separately | The map-name checks read the dvar struct directly with read-only `ReadProcessMemory`; they did not call GSC. |
 | Recommended implementation direction | Native dvar lookup or validated dvar slots | Calling the GSC builtin directly from native code would require valid script VM argument/return state, so it is not the first choice for the app. |
 
@@ -139,11 +140,29 @@ Native helper details:
 | `0x006DC400` | Dvar lookup by non-empty name | Called by the GSC dvar wrappers and many UI/menu dvar paths; returns `0` for null/empty names. |
 | `0x008C6DA0` | Lowercase/hash name, then lookup | Walks the input chars through `_tolower`, then calls `0x008C6D30`. |
 | `0x008C6D30` | Dvar lookup by hash | Uses `0x029F4548 + (hash & 0x3ff) * 4`; walks dvar `+0x58` until dvar `+0x08` hash matches. |
-| `0x006622C0` | Dvar get string by name | Calls `0x006DC400`, then `0x004188D0`. |
-| `0x004188D0` | Dvar current value to string | Returns empty string for null dvar; otherwise converts the current value union to a string. |
-| `0x0065EBC0` | Dvar type helper | Returns dvar `+0x10`, or `0xD` for null. |
+| `0x006622C0` | Dvar get string by name | Calls `0x006DC400`, then `0x004188D0`; valid in GSC/game context, but not a safe generic app thread helper. |
+| `0x004188D0` | Dvar current value to string | Returns empty string for null dvar, copies current value union, then dispatches through `0x008C6270`. Formatted values call the game's formatter and failed from the foreign diagnostic thread. |
+| `0x008C6270` | Dvar value formatter dispatch | Uses dvar type at `+0x10`; confirmed jump-table entries include type `1` bool, `2` float, `6` int, `8` string, `9` color. |
+| `0x0065EBC0` | Dvar type helper | Directly validated as cdecl `int (dvar*)`; returns dvar `+0x10`, or `0xD` for null. |
 | `0x0054BF10` | Dvar vector reader | Reads current vector floats from `+0x18`, `+0x1C`, and `+0x20`. |
 | `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Dvar color component readers | Read byte lanes `0`, `8`, `16`, and `24` from current packed color at `+0x18`, scaled by the global `1/255` float. |
+
+Direct in-process validation in Town, PID `17504`, on 2026-04-27:
+
+| Name | `0x006DC400` result | Type helper | Direct current value | Notes |
+| --- | ---: | ---: | --- | --- |
+| empty string | `0x00000000` | `13` | null | Confirms empty names do not resolve. |
+| `codex_missing_dvar` | `0x00000000` | `13` | null | Confirms missing names do not resolve. |
+| `mapname` | `0x02A32AA8` | `8` | `zm_transit` | Name/hash matched the read-only bucket validation. |
+| `ui_mapname` | `0x02A0A1E8` | `8` | `zm_transit` | Shared current string pointer with `mapname` in this run. |
+| `ui_zm_mapstartlocation` | `0x02A0A308` | `8` | `town` | Confirms current Green Run submap token while user was in Town. |
+| `g_speed` | `0x029F6E08` | `6` | `190` | Current int read from dvar `+0x18`. |
+| `cg_fov` | `0x02A18A08` | `2` | `65.0` | Current float read from dvar `+0x18`. |
+| `player_backSpeedScale` | `0x029FFAA8` | `2` | `0.7` | Relevant to backward movement speed fix. |
+| `com_maxfps` | `0x02A09048` | `6` | `0` | Relevant to FPS configurator. |
+| `r_vsync` | `0x02A0F168` | `1` | `false` | Bool formatter returns constant string `"0"`; direct value is still better for the app. |
+
+Important boundary from the same test: `0x004188D0` / `0x006622C0` returned the empty-string constant for null inputs and the `"0"` constant for false bool, but formatted string/int/float values faulted from the diagnostic thread. The wrappers are meant to run inside valid game/script context; app code should resolve the dvar pointer and read the current value union by type instead of calling the formatter from its own thread.
 
 The large public script function name table contains the dvar names at `0x00D63B5C-0x00D63B78`: `getdvar`, `getdvarcoloralpha`, `getdvarcolorblue`, `getdvarcolorgreen`, `getdvarcolorred`, `getdvarfloat`, `getdvarint`, and `getdvarvector`. Its table index for `getdvar` is `0x227`; this is not the same as the VM interpreter case `0x68`, so treat the name table as compiler/name metadata rather than the runtime wrapper dispatch table.
 
