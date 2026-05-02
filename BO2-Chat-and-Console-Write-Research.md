@@ -6,9 +6,9 @@ Target: current Steam Zombies `t6zm.exe`, 32-bit.
 
 Scope: identify the safest BO2-native path for a future app feature that sends text to in-game chat or console. This page records static and read-only runtime evidence only. Do not implement raw reliable-queue writes, arbitrary memory writes, or generic injection workflows from this page.
 
-## Source Handling
+## Research Context
 
-The external research note at `~/.copilot/session-state/4c408dbf-92f4-4f14-b66e-407202afe94c/research/now-please-research-how-can-i-write-to-the-ingame-.md` was used as untrusted context. Its engine-family recommendation, "prefer the reliable command path over GSC", matches the BO2-specific Ghidra findings below.
+Prior engine-family research was treated as untrusted background and validated against BO2-specific evidence. Its recommendation, "prefer the reliable command path over GSC", matches the Ghidra findings below.
 
 ## Confirmed BO2 Static Findings
 
@@ -18,7 +18,7 @@ The external research note at `~/.copilot/session-state/4c408dbf-92f4-4f14-b66e-
 | Public chat mode handler | `0x007E80C0` | Pushes `(0, 0, 0x24C)` then calls `FUN_007E8020`. |
 | Team chat mode handler | `0x007E80E0` | Pushes `(0, 1, 0x21F)` then calls `FUN_007E8020`. |
 | Chat key/submit handler | `FUN_007EA760` | On Enter-style keys, formats either `say "%s"\n` or `say_team "%s"\n`, then calls `FUN_00574360(localClientNum, commandText)`. |
-| Reliable command writer candidate | `FUN_00574360` | Appends a command string into the active `clientConnections` reliable command queue. This is the strongest app-facing candidate found in this pass. |
+| Reliable command writer candidate | `FUN_00574360` | Appends a command string into the active `clientConnections` reliable command queue. This is the strongest app-facing candidate found so far. |
 | Client connection pointer slot | `0x0119DC08` | Runtime pointer to `clientConnections`, initialized by `FUN_006F1310`. |
 | Command registration helper | `FUN_00430BF0` | Adds command name/handler records to the command list at `DAT_0250EA54` when the name is not already present. |
 | Alternate command registration helper | `FUN_00606D40` | Adds command name/handler records to a second command list at `DAT_0250EA50`. |
@@ -41,7 +41,7 @@ The external research note at `~/.copilot/session-state/4c408dbf-92f4-4f14-b66e-
 | Submits command | Calls `FUN_00574360(localClientNum, formattedCommand)`. |
 | Clears chat mode | Clears bit `0x20` from `DAT_0119D6D4` and resets the chat field. |
 
-This confirms the engine-family model in the external note: chat send is a client command/reliable-command path, not a GSC call path.
+This confirms the validated engine-family model: chat send is a client command/reliable-command path, not a GSC call path.
 
 ## Reliable Command Writer Candidate
 
@@ -64,7 +64,7 @@ Important: these offsets are recorded to understand the function and validate it
 
 ## Read-Only Live Validation
 
-Observed with BO2 still running, PID `27768`:
+Example read-only validation from a live Steam Zombies process:
 
 | Field | Value |
 | --- | --- |

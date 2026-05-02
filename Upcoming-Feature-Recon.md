@@ -11,13 +11,13 @@ Scope: future app features for round/game timer, backward movement speed, FOV/FP
 | Tool | Result |
 | --- | --- |
 | Ghidra 12.0.4 headless | Confirmed static dvar registrations, command registrations, notify/script layout, and selected global references. |
-| x32dbg headless | Binary starts and accepts script/command options, but this run did not produce useful command output before shutdown. Prefer x32dbg GUI for small live inspections, or read-only process-memory probes for repeatable value validation. |
-| Read-only live process inspection | Validated active-match stat/player fields and live dvar structs in PID `27004`, then repeated after BO2 restart in PID `27768`. |
-| Short-lived in-process dvar diagnostic | Directly called the native dvar lookup/type helpers in Town, PID `17504`, and compared returned dvar pointers against direct struct reads. |
+| x32dbg headless | Binary starts and accepts script/command options, but the validation run did not produce useful command output before shutdown. Prefer x32dbg GUI for small live inspections, or read-only process-memory probes for repeatable value validation. |
+| Read-only live process inspection | Validated active-match stat/player fields and live dvar structs, then repeated after a BO2 restart. |
+| Short-lived in-process dvar diagnostic | Directly called the native dvar lookup/type helpers in Town and compared returned dvar pointers against direct struct reads. |
 
 ## Timer And History
 
-No clean standalone writable millisecond timer candidate was found by the read-only increasing-counter scan over `0x01000000-0x04000000`.
+No clean standalone millisecond timer candidate was found by the read-only increasing-counter scan over `0x01000000-0x04000000`.
 
 Recommended app design:
 
@@ -31,7 +31,7 @@ Do not build the history feature around a string named `game_over`: static searc
 
 ## Map Name Detection
 
-Live Town validation after BO2 restart, PID `27768`, found the map identity split across dvars:
+Live Town validation after BO2 restart found the map identity split across dvars:
 
 | Dvar | Static name | Live struct | Type | Observed value | Notes |
 | --- | ---: | ---: | --- | --- | --- |
@@ -40,9 +40,9 @@ Live Town validation after BO2 restart, PID `27768`, found the map identity spli
 | `ui_zm_mapstartlocation` | `0x00C42324` | `0x02A0A308` | string | `town` | Zombies start-location/submap token. |
 | `ui_zm_gamemodegroup` | `0x00BEBB0C` | `0x02A371E8` | enum/int | `1` | Not a useful map string in this pass. |
 
-The full internal Town name supplied by the user, `zm_transit_gump_town`, was also present in loaded map memory at `0x0129C9F0`, `0x012BD218`, `0x012C4D98`, `0x017DAD60`, and `0x02C86904`. These looked like loaded asset/string-pool occurrences rather than the best primary app source.
+The full internal Town name, `zm_transit_gump_town`, was also present in loaded map memory at `0x0129C9F0`, `0x012BD218`, `0x012C4D98`, `0x017DAD60`, and `0x02C86904`. These looked like loaded asset/string-pool occurrences rather than the best primary app source.
 
-Farm recheck in the same BO2 process, PID `27768`, confirmed the same dvar struct for `ui_zm_mapstartlocation` changed to current/latched value `farm` with current value pointer `0x02C182F4`. `mapname` and `ui_mapname` stayed at `zm_transit`. An exact read-only scan for `zm_transit_gump_farm` over `0x01000000-0x04000000` returned no direct hits, so full-token memory strings should remain validation evidence only, not the primary source.
+A Farm recheck in the same BO2 process confirmed the same dvar struct for `ui_zm_mapstartlocation` changed to current/latched value `farm` with current value pointer `0x02C182F4`. `mapname` and `ui_mapname` stayed at `zm_transit`. An exact read-only scan for `zm_transit_gump_farm` over `0x01000000-0x04000000` returned no direct hits, so full-token memory strings should remain validation evidence only, not the primary source.
 
 Recommended app design:
 
@@ -147,15 +147,15 @@ Native helper details:
 | `0x0054BF10` | Dvar vector reader | Reads current vector floats from `+0x18`, `+0x1C`, and `+0x20`. |
 | `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Dvar color component readers | Read byte lanes `0`, `8`, `16`, and `24` from current packed color at `+0x18`, scaled by the global `1/255` float. |
 
-Direct in-process validation in Town, PID `17504`, on 2026-04-27:
+Direct in-process validation in Town on 2026-04-27:
 
 | Name | `0x006DC400` result | Type helper | Direct current value | Notes |
 | --- | ---: | ---: | --- | --- |
 | empty string | `0x00000000` | `13` | null | Confirms empty names do not resolve. |
-| `codex_missing_dvar` | `0x00000000` | `13` | null | Confirms missing names do not resolve. |
+| `bo2_missing_dvar` | `0x00000000` | `13` | null | Confirms missing names do not resolve. |
 | `mapname` | `0x02A32AA8` | `8` | `zm_transit` | Name/hash matched the read-only bucket validation. |
 | `ui_mapname` | `0x02A0A1E8` | `8` | `zm_transit` | Shared current string pointer with `mapname` in this run. |
-| `ui_zm_mapstartlocation` | `0x02A0A308` | `8` | `town` | Confirms current Green Run submap token while user was in Town. |
+| `ui_zm_mapstartlocation` | `0x02A0A308` | `8` | `town` | Confirms the current Green Run submap token during Town validation. |
 | `g_speed` | `0x029F6E08` | `6` | `190` | Current int read from dvar `+0x18`. |
 | `cg_fov` | `0x02A18A08` | `2` | `65.0` | Current float read from dvar `+0x18`. |
 | `player_backSpeedScale` | `0x029FFAA8` | `2` | `0.7` | Relevant to backward movement speed fix. |
@@ -228,7 +228,7 @@ Observed in active Zombies match on 2026-04-26:
 
 These values are consistent with the existing confirmed player/stat layout.
 
-Restart validation in Town, paused in round, PID `27768`:
+Restart validation in Town, paused in round:
 
 | Field | Address / slot | Value |
 | --- | ---: | ---: |

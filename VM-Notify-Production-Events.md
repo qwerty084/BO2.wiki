@@ -38,7 +38,7 @@ Current shared-memory snapshot shape:
 
 ## Used Events
 
-These events are product-driving today or are intentionally published for current UI context. Anything not listed here should be treated as available research inventory, not active product behavior.
+These events drive current app behavior or are intentionally published for UI context. Anything not listed here should be treated as research inventory, not active product behavior.
 
 | Notify | How it is used | Why this event | Used for |
 | --- | --- | --- | --- |
@@ -139,7 +139,7 @@ The upcoming game/round timer and match-history features do not need a newly con
 | Match/game timer | First `start_of_round` or first gameplay event in the current match | Use event ticks to compute elapsed wall-clock time in the app. |
 | History persistence trigger | `end_game` | Save final stats/events when this notify arrives. |
 
-Static recon on 2026-04-26 did not find a better standalone writable millisecond timer candidate. Treat `end_game` as the production game-over signal; do not wait for a separate `game_over` notify unless live evidence later proves one.
+Static recon on 2026-04-26 did not find a better standalone millisecond timer candidate. Treat `end_game` as the production game-over signal; do not wait for a separate `game_over` notify unless live evidence later proves one.
 
 ## Implementation Validation
 

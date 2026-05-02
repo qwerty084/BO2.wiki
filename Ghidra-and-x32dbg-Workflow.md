@@ -8,8 +8,8 @@
 | Mode | Zombies |
 | Build | Steam Zombies, 32-bit |
 | Access | Read-only research and validation |
-| Ghidra | `~/ghidra_12.0.4_PUBLIC` |
-| x32dbg headless | `~/Downloads/snapshot_2026-04-20_19-04/release/x32/headless.exe` |
+| Ghidra | `<ghidra-install>` |
+| x32dbg headless | `<x32dbg-root>\x32\headless.exe` |
 
 ## Safety And Scope
 
@@ -25,11 +25,12 @@ Use Ghidra for stable layout discovery before changing production code.
 Recommended headless pattern:
 
 ```powershell
-$ghidra = '~/ghidra_12.0.4_PUBLIC/support/analyzeHeadless.bat'
-$projectDir = '~/source/repos/BO2/.reverse'
-$script = '~/source/repos/BO2/tools/ghidra/BO2ScriptRecon.java'
+$repoRoot = '<repo-root>'
+$ghidra = '<ghidra-install>\support\analyzeHeadless.bat'
+$projectDir = Join-Path $repoRoot '.reverse'
+$script = Join-Path $repoRoot 'tools\ghidra\BO2ScriptRecon.java'
 $target = '<private-copy-of-t6zm.exe>'
-$out = '~/source/repos/BO2/.reverse/bo2-ghidra-recon.txt'
+$out = Join-Path $projectDir 'bo2-ghidra-recon.txt'
 & $ghidra $projectDir BO2Recon -import $target -postScript $script $out
 ```
 
@@ -40,7 +41,7 @@ Keep `.reverse/` ignored. Do not commit imported binaries or Ghidra project file
 | Item | Address/layout | Status |
 | --- | ---: | --- |
 | Local `VM_Notify` entry | `0x008F31D0` | Confirmed for current Steam Zombies build |
-| Public T6 `VM_Notify` candidate | `0x008F3620` | Rejected locally; decodes as the middle of a call immediate |
+| Public T6 `VM_Notify` candidate | `0x008F3620` | Rejected for this build; decodes as the middle of a call immediate |
 | `SL_GetStringOfSize` | `0x00418B40` | Confirmed by prologue and runtime use |
 | Script string data pointer | `0x02BF83A4` | Confirmed |
 | Child buckets pointer slot | `0x02DEFB00 + inst * 0x200` | Confirmed, but not needed by current box production path |
@@ -88,7 +89,7 @@ Avoid:
 
 ### 2026-04-26 headless note
 
-`x32dbg` headless at `~/Downloads/snapshot_2026-04-20_19-04/release/x32/headless.exe` starts and accepts `-c` / `-cf`, but in the 2026-04-26 recon run it entered the command loop and shut down without useful command output. For now:
+`x32dbg` headless at `<x32dbg-root>\x32\headless.exe` starts and accepts `-c` / `-cf`, but the 2026-04-26 validation run entered the command loop and shut down without useful command output. For now:
 
 - Use Ghidra headless for repeatable static findings.
 - Use read-only process-memory probes for value validation.
@@ -130,11 +131,11 @@ Research guidance:
 
 ## Debugging Box Weapon Tracking
 
-The useful debug sequence is:
+Use this sequence when validating changes to the box weapon reader:
 
 1. Confirm the app is using the rebuilt packaged DLL. Visual Studio `BO2 (Package)` launches from `bin\x86\Debug\net8.0-windows10.0.19041.0\win-x86\AppX`.
 2. Close BO2 before rebuilding if `AppX\BO2Monitor.dll` must be replaced; the game process locks the loaded DLL.
-3. Roll the box and check WinUI for `randomization_done: <alias>`.
+3. Roll the box and check the app UI for `randomization_done: <alias>`.
 4. If missing, read shared memory to capture the owner.
 5. Pause while the weapon is visible and run `Find-BO2BoxWeaponByGhidraLayout.ps1`.
 6. If the owner scan finds a valid `_zm` alias, adjust production code only to match that proven path.

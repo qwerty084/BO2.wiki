@@ -20,8 +20,8 @@ Confirmed live examples:
 | Alias | User-visible result | Status |
 | --- | --- | --- |
 | `python_zm` | Python | Confirmed while weapon was visible/paused |
-| `rpd_zm` | RPD | Confirmed in the WinUI app |
-| `hamr_zm` | HAMR | Confirmed in the WinUI app |
+| `rpd_zm` | RPD | Confirmed through the app UI |
+| `hamr_zm` | HAMR | Confirmed through the app UI |
 
 The authoritative production event for future averages is `randomization_done`, not `opened`.
 
@@ -42,7 +42,7 @@ This owner-scoped alias scan is the proven path. It avoids depending on unstable
 
 ## Confirmed Runtime Layout
 
-Ghidra and live PowerShell validation confirmed the child-variable layout used by the production reader.
+Ghidra and read-only live validation confirmed the child-variable layout used by the production reader.
 
 | Item | Value | Notes |
 | --- | ---: | --- |
@@ -83,7 +83,7 @@ Use this quick validation loop when changing the box reader:
 
 1. Start Steam Zombies and let the monitor publish compatible snapshots.
 2. Roll the mystery box.
-3. Confirm WinUI shows `randomization_done: <alias>`, for example `randomization_done: rpd_zm`.
+3. Confirm the app UI shows `randomization_done: <alias>`, for example `randomization_done: rpd_zm`.
 4. If the alias is missing, pause while the weapon is visible and run the Ghidra-layout finder against the `randomization_done` owner:
 
 ```powershell

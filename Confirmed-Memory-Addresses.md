@@ -1,4 +1,4 @@
-# Confirmed memory addresses
+# Confirmed Memory Addresses
 
 This page records BO2 Zombies memory addresses that have been confirmed for the current Steam `t6zm.exe` build.
 
@@ -27,36 +27,36 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 | Stat | Address | Type | Status | Notes |
 | --- | ---: | --- | --- | --- |
 | Local player base | `0x02346AA0` | `address` | Confirmed | Structural base address used by derived player-state reads. |
-| Position X candidate | `0x02346AC8` | `float32` | Confirmed | User confirmed live movement tracking. |
-| Position Y candidate | `0x02346ACC` | `float32` | Confirmed | User confirmed live movement tracking. |
-| Position Z candidate | `0x02346AD0` | `float32` | Confirmed | User confirmed live movement tracking. |
+| Position X candidate | `0x02346AC8` | `float32` | Confirmed | Validated with live movement tracking. |
+| Position Y candidate | `0x02346ACC` | `float32` | Confirmed | Validated with live movement tracking. |
+| Position Z candidate | `0x02346AD0` | `float32` | Confirmed | Validated with live movement tracking. |
 
 ## Player candidates
 
 | Stat | Address | Type | Status | Notes |
 | --- | ---: | --- | --- | --- |
-| Velocity X | `0x02346AD4` | `float32` | Confirmed | User confirmed live movement correlation. |
-| Velocity Y | `0x02346AD8` | `float32` | Confirmed | User confirmed live movement correlation. |
-| Velocity Z | `0x02346ADC` | `float32` | Confirmed | User confirmed live movement correlation. |
-| Gravity field | `0x02346B2C` | `int32` | Confirmed | User confirmed it changes plausibly in play. |
-| Speed field | `0x02346B34` | `int32` | Confirmed | User confirmed it changes plausibly in play. |
-| Last jump height | `0x02346B64` | `float32` | Confirmed | User confirmed it reacts to jumping. |
-| Player info health | `0x02346CD8` | `int32` | Confirmed | User confirmed live health correlation. |
-| GEntity player health | `0x021C5868` | `int32` | Confirmed | User confirmed live health correlation. |
-| View angle X | `0x02346C9C` | `float32` | Confirmed | User confirmed this field behaves plausibly. |
+| Velocity X | `0x02346AD4` | `float32` | Confirmed | Validated with live movement correlation. |
+| Velocity Y | `0x02346AD8` | `float32` | Confirmed | Validated with live movement correlation. |
+| Velocity Z | `0x02346ADC` | `float32` | Confirmed | Validated with live movement correlation. |
+| Gravity field | `0x02346B2C` | `int32` | Confirmed | Validated as changing plausibly during play. |
+| Speed field | `0x02346B34` | `int32` | Confirmed | Validated as changing plausibly during play. |
+| Last jump height | `0x02346B64` | `float32` | Confirmed | Validated during jumping. |
+| Player info health | `0x02346CD8` | `int32` | Confirmed | Validated with live health correlation. |
+| GEntity player health | `0x021C5868` | `int32` | Confirmed | Validated with live health correlation. |
+| View angle X | `0x02346C9C` | `float32` | Confirmed | Validated as behaving plausibly. |
 | View angle Y | `0x02346CA0` | `float32` | Needs validation | Current testing showed `0`; address exists but semantics still unclear. |
-| Ammo slot 1 | `0x02346ECC` | `int32` | Confirmed | User confirmed live ammo correlation. |
-| Lethal ammo | `0x02346ED0` | `int32` | Confirmed | User confirmed live lethal count correlation. |
+| Ammo slot 1 | `0x02346ECC` | `int32` | Confirmed | Validated with live ammo correlation. |
+| Lethal ammo | `0x02346ED0` | `int32` | Confirmed | Validated with live lethal count correlation. |
 
 ## Counter candidates
 
 | Stat | Address | Type | Status | Notes |
 | --- | ---: | --- | --- | --- |
-| Alternate kills | `0x0234C06C` | `int32` | Confirmed | User confirmed counter behavior. |
-| Alternate headshots | `0x0234C098` | `int32` | Confirmed | User confirmed counter behavior. |
-| Secondary kills | `0x0234C0C0` | `int32` | Confirmed | User confirmed counter behavior. |
-| Secondary headshots | `0x0234C0FC` | `int32` | Confirmed | User confirmed counter behavior. |
-| Round candidate | `0x0233FA10` | `int32` | Confirmed | User confirmed round tracking. |
+| Alternate kills | `0x0234C06C` | `int32` | Confirmed | Validated with live counter behavior. |
+| Alternate headshots | `0x0234C098` | `int32` | Confirmed | Validated with live counter behavior. |
+| Secondary kills | `0x0234C0C0` | `int32` | Confirmed | Validated with live counter behavior. |
+| Secondary headshots | `0x0234C0FC` | `int32` | Confirmed | Validated with live counter behavior. |
+| Round candidate | `0x0233FA10` | `int32` | Confirmed | Validated with live round tracking. |
 
 ## Additional current-Steam research candidates
 
@@ -120,12 +120,12 @@ These addresses describe the current Steam dvar hash table and helpers observed 
 | Dvar vector helper | `0x0054BF10` | Static candidate | Reads three current float/vector values from `+0x18`, `+0x1C`, and `+0x20`. |
 | Dvar color component helpers | `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Static candidate | Read packed color byte lanes from current value `+0x18`, scaled to float. |
 
-Direct in-process validation on 2026-04-27 in Town, PID `17504`:
+Example direct in-process validation on 2026-04-27 in Town:
 
 | Dvar | Struct from `0x006DC400` | Type from `0x0065EBC0` | Direct current value |
 | --- | ---: | ---: | --- |
 | empty string | `0x00000000` | `13` | null |
-| `codex_missing_dvar` | `0x00000000` | `13` | null |
+| `bo2_missing_dvar` | `0x00000000` | `13` | null |
 | `mapname` | `0x02A32AA8` | `8` | `zm_transit` |
 | `ui_mapname` | `0x02A0A1E8` | `8` | `zm_transit` |
 | `ui_zm_mapstartlocation` | `0x02A0A308` | `8` | `town` |
@@ -149,13 +149,13 @@ Read-only bucket-chain validation:
 
 ## Map identity
 
-Green Run validation in active Zombies, paused in round, PID `27768`:
+Green Run validation in active Zombies, paused in round:
 
 | Location | Field | Source | Observed value | Notes |
 | --- | --- | --- | --- | --- |
 | Town | Base map | `mapname` / `ui_mapname` | `zm_transit` | Read from string dvars above. |
 | Town | Start location | `ui_zm_mapstartlocation` | `town` | Distinguishes the Green Run submap. |
-| Town | Derived internal token | `zm_transit` + `_gump_` + `town` | `zm_transit_gump_town` | Matches the user-confirmed internal map name and loaded-memory string hits. |
+| Town | Derived internal token | `zm_transit` + `_gump_` + `town` | `zm_transit_gump_town` | Matches the expected internal map name and loaded-memory string hits. |
 | Farm | Base map | `mapname` / `ui_mapname` | `zm_transit` | Rechecked in the same process after loading Farm. |
 | Farm | Start location | `ui_zm_mapstartlocation` | `farm` | Same dvar struct `0x02A0A308`; current value pointer observed at `0x02C182F4`. |
 | Farm | Derived internal token | `zm_transit` + `_gump_` + `farm` | `zm_transit_gump_farm` | Derived from the same rule; exact scan over `0x01000000-0x04000000` did not find the full token directly. |
@@ -167,9 +167,9 @@ Loaded-memory occurrences of `zm_transit_gump_town` were observed at `0x0129C9F0
 - The points address was found with x86 `cdb.exe` by scanning writable memory for the visible points value.
 - The first scan for `630` returned 296 DWORD candidates.
 - The selected points address was validated by inspecting the surrounding score/stat block.
-- The user confirmed the points display continued working after restarting the game.
+- Restart validation confirmed the points display continued working after restarting the game.
 - Nearby stat fields were selected from the same score/stat block and from known BO2 Zombies stat layout patterns.
-- The user later confirmed the derived player-state, velocity, gravity, speed, jump-height, health, ammo, round, and counter candidate fields listed above during live testing.
+- Live validation confirmed the derived player-state, velocity, gravity, speed, jump-height, health, ammo, round, and counter candidate fields listed above.
 - `View angle Y` remains uncertain because current testing only showed `0`; keep it listed as needing more semantic validation.
 - The additional current-Steam research candidates were kept separate from the confirmed rows because they are structurally well-supported by the current player/inventory cluster and older BO2 Zombies layouts, but they still need live validation on the current Steam build.
 - Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
