@@ -8,7 +8,7 @@ Scope: identify the safest BO2-native path for a future app feature that sends t
 
 ## Source Handling
 
-The external research note at `C:\Users\w\.copilot\session-state\4c408dbf-92f4-4f14-b66e-407202afe94c\research\now-please-research-how-can-i-write-to-the-ingame-.md` was used as untrusted context. Its engine-family recommendation, "prefer the reliable command path over GSC", matches the BO2-specific Ghidra findings below.
+The external research note at `~/.copilot/session-state/4c408dbf-92f4-4f14-b66e-407202afe94c/research/now-please-research-how-can-i-write-to-the-ingame-.md` was used as untrusted context. Its engine-family recommendation, "prefer the reliable command path over GSC", matches the BO2-specific Ghidra findings below.
 
 ## Confirmed BO2 Static Findings
 

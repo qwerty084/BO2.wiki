@@ -8,8 +8,8 @@
 | Mode | Zombies |
 | Build | Steam Zombies, 32-bit |
 | Access | Read-only research and validation |
-| Ghidra | `C:\Users\w\ghidra_12.0.4_PUBLIC` |
-| x32dbg headless | `C:\Users\w\Downloads\snapshot_2026-04-20_19-04\release\x32\headless.exe` |
+| Ghidra | `~/ghidra_12.0.4_PUBLIC` |
+| x32dbg headless | `~/Downloads/snapshot_2026-04-20_19-04/release/x32/headless.exe` |
 
 ## Safety And Scope
 
@@ -25,11 +25,11 @@ Use Ghidra for stable layout discovery before changing production code.
 Recommended headless pattern:
 
 ```powershell
-$ghidra = 'C:\Users\w\ghidra_12.0.4_PUBLIC\support\analyzeHeadless.bat'
-$projectDir = 'C:\Users\w\source\repos\BO2\.reverse'
-$script = 'C:\Users\w\source\repos\BO2\tools\ghidra\BO2ScriptRecon.java'
+$ghidra = '~/ghidra_12.0.4_PUBLIC/support/analyzeHeadless.bat'
+$projectDir = '~/source/repos/BO2/.reverse'
+$script = '~/source/repos/BO2/tools/ghidra/BO2ScriptRecon.java'
 $target = '<private-copy-of-t6zm.exe>'
-$out = 'C:\Users\w\source\repos\BO2\.reverse\bo2-ghidra-recon.txt'
+$out = '~/source/repos/BO2/.reverse/bo2-ghidra-recon.txt'
 & $ghidra $projectDir BO2Recon -import $target -postScript $script $out
 ```
 
@@ -88,7 +88,7 @@ Avoid:
 
 ### 2026-04-26 headless note
 
-`x32dbg` headless at `C:\Users\w\Downloads\snapshot_2026-04-20_19-04\release\x32\headless.exe` starts and accepts `-c` / `-cf`, but in the 2026-04-26 recon run it entered the command loop and shut down without useful command output. For now:
+`x32dbg` headless at `~/Downloads/snapshot_2026-04-20_19-04/release/x32/headless.exe` starts and accepts `-c` / `-cf`, but in the 2026-04-26 recon run it entered the command loop and shut down without useful command output. For now:
 
 - Use Ghidra headless for repeatable static findings.
 - Use read-only process-memory probes for value validation.
