@@ -113,6 +113,8 @@ Fallback path:
 - `clear` and `con_echo` registration confirms console commands exist.
 - Command-buffer/console fallback still needs more BO2-specific validation. Do not assume another engine's `Cbuf_AddText` address or wrapper string.
 
+Current implementation state: neither the BO2 desktop app nor BO2-CLI exposes chat, console, command-buffer, reliable-command sending, command registration, parser dispatch calls, or direct reliable-queue writes. BO2-CLI keeps these findings outside the gameplay memory target catalog until a separate PRD defines safety boundaries and local/offline validation.
+
 ## Open Questions
 
 - Confirm whether `FUN_00574360` is safe to call from the monitor worker thread directly or whether it should be marshaled to the game's main/client thread.

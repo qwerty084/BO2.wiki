@@ -44,7 +44,9 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 | Player info health | `0x02346CD8` | `int32` | Confirmed | Validated with live health correlation. |
 | GEntity player health | `0x021C5868` | `int32` | Confirmed | Validated with live health correlation. |
 | View angle X | `0x02346C9C` | `float32` | Confirmed | Validated as behaving plausibly. |
-| View angle Y | `0x02346CA0` | `float32` | Needs validation | Current testing showed `0`; address exists but semantics still unclear. |
+| View angle Y | `0x02346CA0` | `float32` | Needs validation | 2026-05-02 look up/down sampling stayed `0`; address is readable but camera-axis semantics remain unclear. |
+| Height integer | `0x02346CA4` | `int32` | Confirmed | 2026-05-02 crouch/stand/jump sampling changed `60 -> 40 -> 60`, matching stance height. |
+| Height float | `0x02346CA8` | `float32` | Confirmed | 2026-05-02 crouch/stand/jump sampling changed `60 -> 40 -> 60`, matching stance height. |
 | Ammo slot 1 | `0x02346ECC` | `int32` | Confirmed | Validated with live ammo correlation. |
 | Lethal ammo | `0x02346ED0` | `int32` | Confirmed | Validated with live lethal count correlation. |
 
@@ -62,15 +64,13 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 
 | Stat | Address | Type | Status | Notes |
 | --- | ---: | --- | --- | --- |
-| Legacy health candidate | `0x02346C48` | `int32` | Needs validation | Matches older BO2 Zombies `+0x1A8` health layout but has not been revalidated on the current Steam build. |
-| ADS amount | `0x02346C84` | `float32` | Needs validation | Research-backed field in the same local-player cluster as the confirmed movement and health reads. |
-| Height integer | `0x02346CA4` | `int32` | Needs validation | Research-backed field adjacent to the confirmed view-angle addresses. |
-| Height float | `0x02346CA8` | `float32` | Needs validation | Companion field to `Height integer` in the same current-Steam player cluster. |
-| Ammo slot 0 | `0x02346EC8` | `int32` | Needs validation | Same current ammo cluster as confirmed `Ammo slot 1` and `Lethal ammo`. |
-| Ammo slot 2 | `0x02346ED4` | `int32` | Needs validation | Research-backed adjacent ammo field in the current local-player inventory block. |
-| Tactical ammo | `0x02346ED8` | `int32` | Needs validation | Research-backed adjacent equipment/ammo field in the same inventory block. |
-| Ammo slot 3 | `0x02346EDC` | `int32` | Needs validation | Research-backed adjacent ammo/equipment field; exact semantics still need live confirmation. |
-| Ammo slot 4 | `0x02346EE0` | `int32` | Needs validation | Research-backed adjacent ammo/equipment field; exact semantics still need live confirmation. |
+| Legacy health candidate | `0x02346C48` | `int32` | Needs validation | Matches older BO2 Zombies `+0x1A8` health layout, but 2026-05-02 controlled damage/down sampling stayed `0` while confirmed health reads changed `100 -> 40 -> 100`. |
+| ADS amount | `0x02346C84` | `float32` | Needs validation | 2026-05-02 ADS/zoom hold and release sampling stayed `0`; no semantic ADS correlation observed. |
+| Ammo slot 0 | `0x02346EC8` | `int32` | Needs validation | Same current ammo cluster as confirmed `Ammo slot 1` and `Lethal ammo`; 2026-05-02 fire/equipment sampling stayed `0`. |
+| Ammo slot 2 | `0x02346ED4` | `int32` | Needs validation | Research-backed adjacent ammo field in the current local-player inventory block; 2026-05-02 fire/equipment sampling stayed `0`. |
+| Tactical ammo | `0x02346ED8` | `int32` | Needs validation | Research-backed adjacent equipment/ammo field; 2026-05-02 fire/equipment sampling stayed `0`. |
+| Ammo slot 3 | `0x02346EDC` | `int32` | Needs validation | Research-backed adjacent ammo/equipment field; 2026-05-02 fire/equipment sampling stayed `0`. |
+| Ammo slot 4 | `0x02346EE0` | `int32` | Needs validation | Research-backed adjacent ammo/equipment field; 2026-05-02 fire/equipment sampling stayed `0`. |
 
 ## Address candidates
 
@@ -119,6 +119,12 @@ These addresses describe the current Steam dvar hash table and helpers observed 
 | Dvar formatter dispatch | `0x008C6270` | Static confirmed | Dispatches by dvar type at struct `+0x10`; observed types include bool `1`, float `2`, vector `4`, int `6`, string `8`, color `9`. |
 | Dvar vector helper | `0x0054BF10` | Static candidate | Reads three current float/vector values from `+0x18`, `+0x1C`, and `+0x20`. |
 | Dvar color component helpers | `0x004FB1D0`, `0x0062A750`, `0x004C5FD0`, `0x0063BCA0` | Static candidate | Read packed color byte lanes from current value `+0x18`, scaled to float. |
+
+Current implementation state:
+
+- The BO2 desktop app does not expose dvar configurator writes.
+- BO2-CLI has an internal read-only resolver spike for known dvars. `cg_fov` and `com_maxfps` use pointer-slot metadata; `g_speed`, `player_sprintSpeedScale`, `mapname`, `ui_mapname`, and `ui_zm_mapstartlocation` use bucket-traversal metadata.
+- BO2-CLI does not expose arbitrary dvar reads, dvar writes, configurator commands, native helper calls, or generic script-VM calls.
 
 Example direct in-process validation on 2026-04-27 in Town:
 
@@ -170,10 +176,23 @@ Loaded-memory occurrences of `zm_transit_gump_town` were observed at `0x0129C9F0
 - Restart validation confirmed the points display continued working after restarting the game.
 - Nearby stat fields were selected from the same score/stat block and from known BO2 Zombies stat layout patterns.
 - Live validation confirmed the derived player-state, velocity, gravity, speed, jump-height, health, ammo, round, and counter candidate fields listed above.
-- `View angle Y` remains uncertain because current testing only showed `0`; keep it listed as needing more semantic validation.
+- `View angle Y` remains uncertain because 2026-05-02 look up/down sampling still showed `0`; keep it listed as needing more semantic validation.
+- `Height integer` and `Height float` were promoted to confirmed read-only stance-height fields after 2026-05-02 crouch/stand/jump sampling changed `60 -> 40 -> 60`.
+- The 2026-05-02 BO2-CLI validation pass kept `legacy health`, `ADS amount`, `ammo slot 0`, `ammo slot 2`, `tactical ammo`, `ammo slot 3`, and `ammo slot 4` as needs-validation fields because controlled actions did not produce semantic value changes.
 - The additional current-Steam research candidates were kept separate from the confirmed rows because they are structurally well-supported by the current player/inventory cluster and older BO2 Zombies layouts, but they still need live validation on the current Steam build.
 - Address-candidate fields are useful support addresses for interpreting memory layout and entity traversal. They are intentionally shown as addresses/stride values rather than gameplay counters.
 - Dvar heap struct addresses remained stable across one full process restart during 2026-04-26 validation, but production code should still prefer static pointer slots or name-based lookup over hard-coding heap addresses.
 - Map identity on Town should be read as `mapname`/`ui_mapname` plus `ui_zm_mapstartlocation`; validate the same dvars on other maps before expanding the friendly-name lookup table.
 - The dvar hash bucket table gives a generic read-only name lookup path: walk all buckets or use known hashes, compare names through struct `+0x00`, then read values according to struct `+0x10`.
 - Direct calls validated `0x006DC400` and `0x0065EBC0`, but the formatter/string helpers are context-sensitive. For app work, resolve a dvar pointer and read `+0x18` by type instead of calling `0x004188D0` / `0x006622C0` from an arbitrary thread.
+
+## BO2-CLI write validation boundary
+
+The BO2 desktop app remains read-only. BO2-CLI is separate controlled local/offline testing tooling and currently exposes only verified write targets:
+
+| Target | Address | Command | Range | Status |
+| --- | ---: | --- | ---: | --- |
+| Local-player points | `0x0234C068` | `points set <value>` | `0` to `2,000,000` | Verified on 2026-05-02: `600 -> 700`, HUD updated, then restored to `600`. |
+| Active magazine ammo | `0x02346ECC` | `ammo set <value>` | `0` to `1,000` | Verified on 2026-05-02: `1 -> 2`, HUD updated to `2/32`, then restored to `1`. |
+
+Confirmed read metadata is not write proof. BO2-CLI intentionally has no default `god` writable target, no movement/camera writes, no dvar writes, and no chat/console sending surface.

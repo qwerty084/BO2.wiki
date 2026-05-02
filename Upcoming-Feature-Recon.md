@@ -55,6 +55,8 @@ Recommended app design:
 
 For maps without a start-location split, fall back to the base `mapname` value. Validate the same dvars on at least one non-Green-Run map before treating this as complete.
 
+Current implementation state: BO2-CLI has an internal read-only dvar resolver definition for `mapname`, `ui_mapname`, and `ui_zm_mapstartlocation`. The BO2 desktop app does not yet expose map identity UI or history persistence.
+
 ## FOV Configurator
 
 Ghidra confirmed FOV dvar registrations in `FUN_004f3710`. Live process inspection confirmed matching dvar structs in an active Zombies match.
@@ -80,6 +82,8 @@ Observed dvar struct shape:
 
 Future configurator should prefer a safe dvar/config/command abstraction. Do not hard-code heap dvar struct addresses as the only path; use pointer slots or name lookup where possible.
 
+Current implementation state: BO2-CLI has an internal read-only resolver definition for `cg_fov`; no FOV write/configurator command is exposed.
+
 ## FPS Configurator
 
 Ghidra confirmed `com_maxfps` registration in `FUN_0088a0d0`. Live process inspection confirmed the dvar struct in an active match.
@@ -96,6 +100,8 @@ Related timing dvars also confirmed:
 | `com_timescale` | `0x02538A74` | `0x02A09B88` | float | `1` | Static range includes `0.001` to `10`. Not an FPS limiter; useful for diagnostics only. |
 | `timescale` | `0x025BA47C` | `0x02A09BE8` | float | `1` | Gameplay speed/time scaling dvar; do not use for FPS configuration. |
 
+Current implementation state: BO2-CLI has an internal read-only resolver definition for `com_maxfps`; no FPS write/configurator command is exposed.
+
 ## Backward Movement Speed
 
 Live dvar structs were found by scanning for dvar records whose name pointer matched the static string addresses. Ghidra did not produce normal code xrefs for these names, but live values were stable across one full BO2 restart.
@@ -108,6 +114,8 @@ Live dvar structs were found by scanning for dvar records whose name pointer mat
 | `player_strafeSpeedScale` | `0x00C54408` | `0x029FFA48` | float | `0.8` | Useful comparison when designing movement presets. |
 
 Future design should expose user-facing presets and validation, not raw memory edits. If the fix is implemented through dvars, use a safe command/config path and clearly constrain values.
+
+Current implementation state: BO2-CLI has an internal read-only resolver definition for `g_speed` and `player_sprintSpeedScale`. `player_backSpeedScale` remains research evidence and is not exposed as a CLI command or writable target.
 
 ## Script Dvar Lookup
 
@@ -193,6 +201,8 @@ The low-level bucket array is `0x029F4548`, indexed as `hash & 0x3ff`. This give
 
 Future research target: validate the `FUN_006DC400` calling convention and value-reader helpers in x32dbg/Ghidra before any injected monitor code calls them. External tooling can avoid that risk by traversing the bucket table read-only and comparing names.
 
+Current implementation state: BO2-CLI models this as a read-only resolver spike with fakeable value-reader tests. It intentionally does not add arbitrary dvar reads, native helper calls from the app thread, dvar writes, or configurator commands.
+
 ## Chat And Console
 
 Detailed page: [BO2 Chat and Console Write Research](BO2-Chat-and-Console-Write-Research).
@@ -210,6 +220,8 @@ Static Ghidra findings:
 | Reliable command writer candidate | `FUN_00574360` | Appends command text into the active `clientConnections` reliable command queue; live prologue and queue globals validated read-only. |
 
 Current recommendation: the first future implementation target should be the normal engine reliable-command path, not GSC and not raw queue memory edits. Use `FUN_00574360` only after prologue/global compatibility checks, active-game checks, message length limits, quote/newline sanitization, and rate limiting. If visible chat UI control is needed later, research `chatmodepublic` / `chatmodeteam` separately.
+
+Current implementation state: neither BO2 nor BO2-CLI exposes chat, console, command-buffer, or reliable-command sending behavior. BO2-CLI classifies these findings as future chat/console research, not gameplay memory targets.
 
 ## Active Match Validation Snapshot
 
