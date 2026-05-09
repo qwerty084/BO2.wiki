@@ -4,7 +4,7 @@ Research date: 2026-04-26.
 
 Target: current Steam Zombies `t6zm.exe`, 32-bit.
 
-Scope: future app features for round/game timer, backward movement speed, FOV/FPS configuration, chat/console interaction, and history persistence. Keep implementation notes read-only unless a future design explicitly chooses a safe in-game command/config path. Do not document memory-writing procedures here.
+Scope: future app features for backward movement speed, FOV/FPS configuration, chat/console interaction, and history persistence, plus historical recon notes for the now-implemented v1 round/game timers. Keep implementation notes read-only unless a future design explicitly chooses a safe in-game command/config path. Do not document memory-writing procedures here.
 
 ## Tooling Used
 
@@ -17,17 +17,22 @@ Scope: future app features for round/game timer, backward movement speed, FOV/FP
 
 ## Timer And History
 
-No clean standalone millisecond timer candidate was found by the read-only increasing-counter scan over `0x01000000-0x04000000`.
+The 2026-04-26 read-only increasing-counter scan over `0x01000000-0x04000000` did not find a clean standalone millisecond timer candidate. Later timer-source validation identified a memory-backed client game-time primitive now used by the desktop app's v1 timers.
 
-Recommended app design:
+Current timer design:
 
 | Feature | Source | Notes |
 | --- | --- | --- |
-| Round timer | Existing `start_of_round` and `end_of_round` notify events | Use the native event `Tick` already published in shared snapshot records. Compute elapsed time from the latest `start_of_round`; freeze/finalize on `end_of_round`. |
-| Game timer | First round/gameplay event plus subsequent native event ticks | Start from the first observed `start_of_round` for the current match unless a better map-load notify is later proven. |
+| Game time source | `int32[uint32[0x0119DC04] + 0x58]` | Primary memory-backed game/level time. It advances during active play and freezes during true solo pause. |
+| Active-match gate | `sv_running` at `0x02A09F00` | DVAR bool current value. Read as a byte, not int32. |
+| Pause evidence | `cl_paused` at `0x02A09DE0` | Int32 bool; useful solo pause evidence, but co-op/non-host pause semantics are not validated. |
+| Round timer | Existing `start_of_round` and `end_of_round` notify events plus memory-backed game time | Capture the current game-time value at `start_of_round`; compute elapsed as current game time minus the round baseline; freeze/finalize on `end_of_round`. |
+| Game timer | Observed round 1 `start_of_round` plus memory-backed game time | Start only after observed round 1 for the current match and a valid Game Timing Read. Do not invent a baseline after a late connect. |
 | History save trigger | Existing `end_game` notify target | Treat `end_game` as the reliable game-over signal. Persist current stats, recent events, timers, box rolls, and final timestamps when this event arrives. |
 
 Do not build the history feature around a string named `game_over`: static search found `end_game` as the existing production target, while `game_over` did not produce a useful referenced command/notify path in this pass.
+
+Current timer documentation lives in [In-Game And Round Timers](In-Game-And-Round-Timers). Exact timing addresses are listed in [Confirmed Memory Addresses](Confirmed-Memory-Addresses#game-timing-sources).
 
 ## Map Name Detection
 
@@ -256,5 +261,6 @@ Restart validation in Town, paused in round:
 ## Follow-Up Validation
 
 - Validate `player_backSpeedScale` behavior in a controlled offline movement test before building a preset.
-- Validate timer/history behavior with the monitor loaded: capture `start_of_round`, `end_of_round`, and `end_game` ticks in one complete match.
+- Complete the remaining timer HITL validation before broadening timer support claims: game-over freeze, lobby clear, full process restart repeat, co-op/non-host pause behavior, and degraded timing-state behavior.
+- Validate history behavior with the monitor loaded: capture `start_of_round`, `end_of_round`, and `end_game` in one complete match before implementing persistence.
 - Use x32dbg GUI only for narrow inspection windows around the static functions above if read-only validation is insufficient.

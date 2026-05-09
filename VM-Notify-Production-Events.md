@@ -42,9 +42,9 @@ These events drive current app behavior or are intentionally published for UI co
 
 | Notify | How it is used | Why this event | Used for |
 | --- | --- | --- | --- |
-| `start_of_round` | Production target. The hook treats it as a trigger, then the worker reads round memory at `0x0233FA10` and publishes that value. | The notify does not carry the round number, but it is the clean transition signal for a new round. | Current round display; future round timer start; future match-history round boundary. |
-| `end_of_round` | Production target. The hook treats it as a trigger, then the worker reads round memory at `0x0233FA10` and publishes that value. | It is the clean transition signal for a completed round. | Current round/session display; future round timer stop/finalize; future match-history round boundary. |
-| `end_game` | Production target. Published directly without an extra memory read. | Static and live research did not find a better standalone game-over notify. | Session-ended display; future match-history persistence trigger. |
+| `start_of_round` | Production target. The hook treats it as a trigger, then the worker reads round memory at `0x0233FA10` and publishes that value. | The notify does not carry the round number, but it is the clean transition signal for a new round. | Current round display; Game Timer State round baseline; observed round 1 game-timer baseline; future match-history round boundary. |
+| `end_of_round` | Production target. The hook treats it as a trigger, then the worker reads round memory at `0x0233FA10` and publishes that value. | It is the clean transition signal for a completed round. | Current round/session display; Game Timer State round freeze; future match-history round boundary. |
+| `end_game` | Production target. Published directly without an extra memory read. | Static and live research did not find a better standalone game-over notify. | Session-ended display; Game Timer State final-value freeze; future match-history persistence trigger. |
 | `randomization_done` | Production target. The detour calls the original notify first, then scans owner-scoped script child string fields for a weapon alias ending in `_zm`. | This is the authoritative box-roll result event. It is the only currently proven event that can carry the offered weapon alias. | Box events UI; box tracker widget; future box-roll averages. |
 | `chest_accessed` | Published as a box context event without weapon lookup. | It marks a completed box interaction and helps correlate surrounding box flow. | Box events UI and widget context only. Not used for averages. |
 | `user_grabbed_weapon` | Published as a box context/acceptance event. Current code also attempts the owner-scoped alias scan, but this is not yet a proven source for averages. | It can distinguish a player accepting the offered weapon from simply rolling the box, but it should not replace `randomization_done`. | Box events UI and widget context only. Not used for roll averages. |
@@ -130,16 +130,17 @@ Confirmed by script-source or static research, still useful to validate live bef
 
 ## Timer And History Implications
 
-The upcoming game/round timer and match-history features do not need a newly confirmed timer address yet.
+The Event Monitor provides lifecycle boundaries for timers. It does not publish continuous timer fields, and v1 timers do not use native event ticks as their elapsed-time source.
 
-| Feature | Recommended event source | Notes |
+| Feature | Event Monitor role | Notes |
 | --- | --- | --- |
-| Round timer start | `start_of_round` | Use the native `Tick` already stored in shared snapshot event records. |
-| Round timer stop/finalize | `end_of_round` | Freeze or record the completed round duration when this event arrives. |
-| Match/game timer | First `start_of_round` or first gameplay event in the current match | Use event ticks to compute elapsed wall-clock time in the app. |
-| History persistence trigger | `end_game` | Save final stats/events when this notify arrives. |
+| Round timer start/reset | `start_of_round` lifecycle boundary | Game Timer State captures the current memory-backed game time as the round baseline. |
+| Round timer stop/finalize | `end_of_round` lifecycle boundary | Game Timer State freezes the current round timer at the last known good value. |
+| Match/game timer | Observed round 1 `start_of_round` lifecycle boundary | Game Timer State starts the in-game timer only after round 1 is observed and a valid Game Timing Read is available. |
+| Game-over freeze | `end_game` lifecycle boundary | Game Timer State freezes known timer values and leaves missing timers as placeholders. |
+| History persistence trigger | `end_game` lifecycle boundary | Future history work can use this notify to save final stats/events/timers. |
 
-Static recon on 2026-04-26 did not find a better standalone millisecond timer candidate. Treat `end_game` as the production game-over signal; do not wait for a separate `game_over` notify unless live evidence later proves one.
+The continuous elapsed-time source is documented in [Confirmed Memory Addresses](Confirmed-Memory-Addresses#game-timing-sources). Treat `end_game` as the production game-over signal; do not wait for a separate `game_over` notify unless live evidence later proves one.
 
 ## Implementation Validation
 

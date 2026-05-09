@@ -60,6 +60,22 @@ This page records BO2 Zombies memory addresses that have been confirmed for the 
 | Secondary headshots | `0x0234C0FC` | `int32` | Confirmed | Validated with live counter behavior. |
 | Round candidate | `0x0233FA10` | `int32` | Confirmed | Validated with live round tracking. |
 
+## Game timing sources
+
+These addresses support the desktop app's v1 Steam Zombies solo timers. They are read-only timing inputs, not player stats.
+
+| Source | Address / path | Read type | Status | Notes |
+| --- | ---: | --- | --- | --- |
+| `sv_running` current value | `0x02A09F00` | byte bool | Confirmed | Coarse active-match gate. Read exactly one byte; int32 reads can include neighboring bytes and falsely produce a non-boolean value. |
+| `cl_paused` current value | `0x02A09DE0` | int32 bool | Confirmed for solo pause evidence | High-confidence for true solo in-match pause on the current Steam Zombies Town target. Co-op/non-host semantics are not validated. |
+| Client active pointer | `uint32[0x0119DC04]` | uint32 pointer | Confirmed | Pointer to the active client timing block used by Game Timing Read. |
+| Snapshot valid | `clientActivePtr + 0x50` | int32 | Confirmed | Must be `1` before game-time samples are trusted. |
+| Game time milliseconds | `clientActivePtr + 0x58` | int32 milliseconds | Confirmed | Primary memory-backed game/level time source. Advances during active play, freezes during true solo pause, resumes after unpause, and continues across round transitions. |
+
+Round elapsed time is not read from a separate round timer address. The app captures a game-time baseline when `start_of_round` is observed and computes `currentGameTimeMs - roundStartGameTimeMs`. The confirmed round address `0x0233FA10` remains a round marker only and must be lifecycle-gated.
+
+Rejected timer/pause primitives for this target include `sv_paused`, `com_timescale`, `timescale`, `fixedtime`, and `0x0119DD70` (`cl_delta_0119dd70`). They either did not distinguish true pause or advanced outside active gameplay.
+
 ## Additional current-Steam research candidates
 
 | Stat | Address | Type | Status | Notes |
